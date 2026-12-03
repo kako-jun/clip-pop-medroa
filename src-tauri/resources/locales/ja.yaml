@@ -16,7 +16,23 @@ customImagesLabel: カスタム画像
 copyImage: コピー時の画像
 clearImage: 消去時の画像
 previewLabel: プレビュー
-restartNotice: 設定は config.yaml に保存され、再起動後に反映されます。
 menuSettings: 設定
 menuQuit: 終了
 hoverHint: ホバー中は非表示になりません。
+sectionMethods: 気づかせ方
+toastLabel: トースト（隅のポップアップ）
+edgeBandLabel: 右辺の帯フラッシュ
+screenFlashLabel: 全画面フラッシュ
+sectionEvents: 通知するとき
+notifyCopyLabel: コピーしたとき（赤）
+notifyClearLabel: 空になったとき（青）
+sectionToast: トースト
+showPreviewLabel: コピーした文字列を表示
+previewCharsLabel: プレビューの文字数
+sectionFlash: フラッシュ
+flashMsLabel: フラッシュの長さ
+bandWidthLabel: 帯の幅
+bandOpacityLabel: 帯の濃さ
+screenOpacityLabel: 全画面フラッシュの濃さ
+allOffNote: "いまの設定では通知がまったく出ません（気づかせ方がすべてオフ、または通知するときがすべてオフ）。気づかせ方と通知するときを、それぞれ1つ以上オンにしてください。"
+appliedNotice: 変更は config.yaml に保存され、すぐ反映されます。

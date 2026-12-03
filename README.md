@@ -7,8 +7,10 @@ Clip Pop Medroaは[Tauri](https://tauri.app/)で構築された軽量な常時�
 - **Tauriオーバーレイウィンドウ** - フレームレス、透明、常に最前面でトーストが他のアプリの後ろに隠れません
 - **コピー/クリアバナー** - ローカライズされた「コピーしました」/「クリアしました」の文字列とフォントアイコン付きのダーク/ライトの半透明バー
 - **カスタムPNG/WebPサポート** - テーマを`custom`に切り替えてイベントごとのアートワーク（アニメーション透過WebPを含む）を指定可能
+- **気づかせ方3段階** - ①隅のトースト、②画面の右辺に縦長の半透明の帯が一瞬フラッシュ（赤=コピー、青=クリア）、③画面全体が一瞬フラッシュ（既定オフ）。3つは独立して個別にオンオフでき、「入ったとき」「空になったとき」のどちらで通知するかも選べます
+- **コピー文字列のプレビュー** - トーストにコピーした文字列の先頭を出せます（既定オフ。パスワード等が画面に出るのを避けるため）
 - **ホバー対応フェードアウト** - 設定した秒数後にポップアップがフェードアウトし、ホバー中は一時停止してインラインメニューが使用可能
-- **︙メニュー** - ライブプレビュー付きの設定画面を開くか、常駐プロセスを終了
+- **︙メニュー** - 設定画面（保存すると即反映・再起動不要）を開くか、常駐プロセスを終了。トーストをオフにしても、隅に小さな︙だけは残ります
 - **OSネイティブ設定ファイル** - 起動時にプラットフォーム推奨のパスから`config.yaml`を読み込み:
   - Linux/BSD: `$XDG_CONFIG_HOME/ClipPopMedroa/config.yaml`（`~/.config/...`にフォールバック）
   - macOS: `~/Library/Application Support/ClipPopMedroa/config.yaml`
@@ -20,7 +22,7 @@ Clip Pop Medroaは[Tauri](https://tauri.app/)で構築された軽量な常時�
 
 ```
 config.example.yaml    # 設定値のサンプル
-src/                   # オーバーレイ+設定用のフロントエンドHTML/CSS/JS
+src/                   # トースト+設定用のフロントエンド、overlay.* は帯/全画面フラッシュ窓のページ
 src-tauri/
   ├─ src/main.rs       # Tauriブートストラップ+コマンド（設定、ロケール、クリップボードポーリング）
   ├─ resources/locales # バイナリに同梱されるen/ja辞書
@@ -48,12 +50,25 @@ src-tauri/
 
 ```yaml
 theme: dark           # dark / light / custom
-display_time: 3       # 秒（1-10推奨）
+display_time: 3       # トーストの表示秒数（1-60）
 corner: bottom_right  # top_left / top_right / bottom_left / bottom_right
 custom_images:
   copy: ""            # 絶対ファイルパス（PNG/WebP）。空 -> 何も表示されない
   clear: ""
+toast: true           # 気づかせ方1: 隅のトースト
+edge_band: true       # 気づかせ方2: 右辺の帯フラッシュ
+screen_flash: false   # 気づかせ方3: 全画面フラッシュ
+notify_on_copy: true  # 入ったとき（赤）に通知
+notify_on_clear: true # 空になったとき（青）に通知
+show_preview: false   # トーストにコピー文字列を出す
+preview_chars: 40     # プレビューの先頭文字数（1-200）
+flash_ms: 400         # 帯・全画面フラッシュの長さ ms（150-1500）
+edge_band_width: 48   # 帯の幅 論理px（8-400）
+edge_band_opacity: 0.35      # 帯の不透明度（0.05-0.8）
+screen_flash_opacity: 0.25   # 全画面フラッシュの不透明度（0.05-0.5）
 ```
+
+キーが無い古い `config.yaml` でも既定値で動きます。範囲外の値は範囲内に丸められます。帯・全画面フラッシュはトースト窓と同じ表示先モニタに出ます（規則は docs/platforms.md 参照・複数モニタの選択は未対応）。帯の濃さ・全画面フラッシュの濃さは設定画面のスライダーでも変えられます。
 
 ## ロケール辞書
 

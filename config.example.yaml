@@ -1,6 +1,27 @@
-theme: dark
-display_time: 3
-corner: bottom_right
+# Clip Pop Medroa 設定サンプル。設定画面（︙メニュー → 設定）で変更すると
+# このファイルに保存され、再起動なしで反映される。キーが無ければ既定値で動く。
+theme: dark # dark / light / custom
+display_time: 3 # トーストの表示秒数（1-60）
+corner: bottom_right # top_left / top_right / bottom_left / bottom_right
 custom_images:
   copy: ""
   clear: ""
+
+# 気づかせ方（3つは独立。組み合わせ自由）
+toast: true # 1. 隅のトースト
+edge_band: true # 2. 右辺の縦長の帯が一瞬フラッシュ（赤=コピー、青=クリア）
+screen_flash: false # 3. 画面全体が一瞬フラッシュ（同色）
+
+# どの出来事で通知するか（「青だけでいい」なら notify_on_copy: false）
+notify_on_copy: true # 入ったとき（赤）
+notify_on_clear: true # 空になったとき（青）
+
+# トーストにコピーした文字列を出すか（パスワード等を出したくなければ false のまま）
+show_preview: false
+preview_chars: 40 # 先頭何文字まで（1-200）
+
+# フラッシュの調整
+flash_ms: 400 # 帯・全画面フラッシュの長さ（150-1500 ミリ秒）
+edge_band_width: 48 # 帯の幅（8-400 論理px）
+edge_band_opacity: 0.35 # 帯の不透明度（0.05-0.8）
+screen_flash_opacity: 0.25 # 全画面フラッシュの不透明度（0.05-0.5）

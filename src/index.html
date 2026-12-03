@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -13,10 +13,15 @@
       <div class="notification-surface">
         <div class="notification-content">
           <div id="icon" class="icon" data-icon="copy" aria-hidden="true"></div>
-          <div id="message" class="message">Copy</div>
+          <div class="message-block">
+            <div id="message" class="message">Copy</div>
+            <div id="preview-text" class="preview-text hidden"></div>
+          </div>
           <img id="custom-image" class="custom-image hidden" alt="Custom notification" />
         </div>
-        <button id="menu-button" class="menu-button" aria-haspopup="true" aria-expanded="false">︙</button>
+        <button id="menu-button" class="menu-button" aria-haspopup="true" aria-expanded="false">
+          ︙
+        </button>
         <div id="menu" class="menu hidden">
           <button id="open-settings" class="menu-item">
             <span class="icon" data-icon="settings" aria-hidden="true"></span>
@@ -33,54 +38,178 @@
     <section id="settings-panel" class="settings hidden">
       <header>
         <div class="title">Clip Pop Medroa</div>
-        <button id="close-settings" class="close">×</button>
+        <button id="close-settings" class="close" aria-label="Close">×</button>
       </header>
       <div class="settings-body">
-        <div class="field-group">
-          <label class="field-label" data-locale-key="themeLabel">Theme</label>
-          <div class="choices" id="theme-choices">
-            <label><input type="radio" name="theme" value="dark" /> <span data-locale-key="themeDark">Dark</span></label>
-            <label><input type="radio" name="theme" value="light" /> <span data-locale-key="themeLight">Light</span></label>
-            <label><input type="radio" name="theme" value="custom" /> <span data-locale-key="themeCustom">Custom images</span></label>
+        <p id="all-off-note" class="callout hidden" role="alert" data-locale-key="allOffNote">
+          No notification will be shown: every method or every event is turned off.
+        </p>
+
+        <section class="section">
+          <h2 class="section-title" data-locale-key="sectionMethods">How to notify</h2>
+          <label class="row">
+            <span class="row-label" data-locale-key="toastLabel">Toast popup</span>
+            <input id="toast" class="switch" type="checkbox" role="switch" />
+          </label>
+          <label class="row">
+            <span class="row-label" data-locale-key="edgeBandLabel">Edge band flash</span>
+            <input id="edge-band" class="switch" type="checkbox" role="switch" />
+          </label>
+          <label class="row">
+            <span class="row-label" data-locale-key="screenFlashLabel">Full-screen flash</span>
+            <input id="screen-flash" class="switch" type="checkbox" role="switch" />
+          </label>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title" data-locale-key="sectionEvents">When to notify</h2>
+          <label class="row">
+            <span class="row-label" data-locale-key="notifyCopyLabel">When copied (red)</span>
+            <input id="notify-copy" class="switch" type="checkbox" role="switch" />
+          </label>
+          <label class="row">
+            <span class="row-label" data-locale-key="notifyClearLabel">When cleared (blue)</span>
+            <input id="notify-clear" class="switch" type="checkbox" role="switch" />
+          </label>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title" data-locale-key="sectionToast">Toast</h2>
+          <div class="row">
+            <span class="row-label" data-locale-key="themeLabel">Theme</span>
+            <div class="segmented" id="theme-choices" role="radiogroup">
+              <label
+                ><input type="radio" name="theme" value="dark" /><span data-locale-key="themeDark"
+                  >Dark</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="theme" value="light" /><span data-locale-key="themeLight"
+                  >Light</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="theme" value="custom" /><span
+                  data-locale-key="themeCustom"
+                  >Custom</span
+                ></label
+              >
+            </div>
           </div>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="display-seconds" data-locale-key="displayTime">Display time (seconds)</label>
-          <input id="display-seconds" type="range" min="1" max="10" value="3" />
-          <div class="range-value"><span id="seconds-preview">3</span>s</div>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" data-locale-key="cornerLabel">Corner</label>
-          <select id="corner-select">
-            <option value="bottom_right" data-locale-key="cornerBottomRight">Bottom right</option>
-            <option value="bottom_left" data-locale-key="cornerBottomLeft">Bottom left</option>
-            <option value="top_right" data-locale-key="cornerTopRight">Top right</option>
-            <option value="top_left" data-locale-key="cornerTopLeft">Top left</option>
-          </select>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" data-locale-key="customImagesLabel">Custom images</label>
-          <div class="custom-image-picker">
-            <button id="pick-copy" type="button">
-              <span class="icon" data-icon="copy" aria-hidden="true"></span>
-              <span data-locale-key="copyImage">Copy image</span>
-            </button>
-            <span id="copy-path" class="path"></span>
+          <div class="row">
+            <label class="row-label" for="corner-select" data-locale-key="cornerLabel"
+              >Corner</label
+            >
+            <select id="corner-select" class="select">
+              <option value="bottom_right" data-locale-key="cornerBottomRight">Bottom right</option>
+              <option value="bottom_left" data-locale-key="cornerBottomLeft">Bottom left</option>
+              <option value="top_right" data-locale-key="cornerTopRight">Top right</option>
+              <option value="top_left" data-locale-key="cornerTopLeft">Top left</option>
+            </select>
           </div>
-          <div class="custom-image-picker">
-            <button id="pick-clear" type="button">
-              <span class="icon" data-icon="clear" aria-hidden="true"></span>
-              <span data-locale-key="clearImage">Clear image</span>
-            </button>
-            <span id="clear-path" class="path"></span>
+          <div class="row">
+            <label class="row-label" for="display-seconds" data-locale-key="displayTime"
+              >Display time</label
+            >
+            <div class="row-control">
+              <input
+                id="display-seconds"
+                class="slider"
+                type="range"
+                min="1"
+                max="60"
+                step="1"
+              /><span class="range-value"><span id="seconds-preview"></span>s</span>
+            </div>
           </div>
-        </div>
+          <label class="row">
+            <span class="row-label" data-locale-key="showPreviewLabel">Show copied text</span>
+            <input id="show-preview" class="switch" type="checkbox" role="switch" />
+          </label>
+          <div class="row">
+            <label class="row-label" for="preview-chars" data-locale-key="previewCharsLabel"
+              >Preview length</label
+            >
+            <div class="row-control">
+              <input
+                id="preview-chars"
+                class="slider"
+                type="range"
+                min="1"
+                max="200"
+                step="1"
+              /><span class="range-value"><span id="preview-chars-value"></span></span>
+            </div>
+          </div>
+          <div class="row row-stack">
+            <span class="row-label" data-locale-key="customImagesLabel">Custom images</span>
+            <div class="custom-image-picker">
+              <button id="pick-copy" type="button">
+                <span class="icon" data-icon="copy" aria-hidden="true"></span>
+                <span data-locale-key="copyImage">Copy image</span>
+              </button>
+              <span id="copy-path" class="path"></span>
+            </div>
+            <div class="custom-image-picker">
+              <button id="pick-clear" type="button">
+                <span class="icon" data-icon="clear" aria-hidden="true"></span>
+                <span data-locale-key="clearImage">Clear image</span>
+              </button>
+              <span id="clear-path" class="path"></span>
+            </div>
+          </div>
+        </section>
 
-        <div class="preview-block">
-          <div class="preview-label" data-locale-key="previewLabel">Preview</div>
+        <section class="section">
+          <h2 class="section-title" data-locale-key="sectionFlash">Flash</h2>
+          <div class="row">
+            <label class="row-label" for="flash-ms" data-locale-key="flashMsLabel"
+              >Flash length</label
+            >
+            <div class="row-control">
+              <input
+                id="flash-ms"
+                class="slider"
+                type="range"
+                min="150"
+                max="1500"
+                step="50"
+              /><span class="range-value"><span id="flash-ms-value"></span>ms</span>
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="band-width" data-locale-key="bandWidthLabel"
+              >Band width</label
+            >
+            <div class="row-control">
+              <input id="band-width" class="slider" type="range" min="8" max="400" step="4" /><span
+                class="range-value"
+                ><span id="band-width-value"></span>px</span
+              >
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="band-opacity" data-locale-key="bandOpacityLabel"
+              >Band opacity (%)</label
+            >
+            <div class="row-control">
+              <input id="band-opacity" class="slider" type="range" min="5" max="80" step="5" />
+              <span class="range-value"><span id="band-opacity-value"></span>%</span>
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="screen-opacity" data-locale-key="screenOpacityLabel"
+              >Full-screen opacity (%)</label
+            >
+            <div class="row-control">
+              <input id="screen-opacity" class="slider" type="range" min="5" max="50" step="5" />
+              <span class="range-value"><span id="screen-opacity-value"></span>%</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2 class="section-title" data-locale-key="previewLabel">Preview</h2>
           <div id="preview" class="notification preview corner-bottom-right">
             <div class="notification-surface">
               <div class="notification-content">
@@ -90,8 +219,10 @@
               </div>
             </div>
           </div>
-          <p class="note" data-locale-key="restartNotice">Changes are written to config.yaml and applied after restarting the app.</p>
-        </div>
+          <p class="note" data-locale-key="appliedNotice">
+            Changes are saved to config.yaml and applied immediately.
+          </p>
+        </section>
       </div>
     </section>
 

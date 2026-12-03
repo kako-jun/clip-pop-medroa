@@ -1,8 +1,7 @@
 const tauri = window.__TAURI__?.core;
 // Dialog open() via Tauri plugin invoke (no CDN/npm import needed)
 const dialog = {
-  open: (options = {}) =>
-    tauri?.invoke("plugin:dialog|open", { options }),
+  open: (options = {}) => tauri?.invoke("plugin:dialog|open", { options }),
 };
 
 const notification = document.getElementById("notification");
@@ -18,6 +17,43 @@ const closeSettingsBtn = document.getElementById("close-settings");
 const themeChoices = document.getElementById("theme-choices");
 const rangeInput = document.getElementById("display-seconds");
 const rangeValue = document.getElementById("seconds-preview");
+const previewTextEl = document.getElementById("preview-text");
+const allOffNote = document.getElementById("all-off-note");
+const SWITCHES = {
+  toast: document.getElementById("toast"),
+  edge_band: document.getElementById("edge-band"),
+  screen_flash: document.getElementById("screen-flash"),
+  notify_on_copy: document.getElementById("notify-copy"),
+  notify_on_clear: document.getElementById("notify-clear"),
+  show_preview: document.getElementById("show-preview"),
+};
+// [config key, input id, value label id]
+const SLIDERS = [
+  ["preview_chars", "preview-chars", "preview-chars-value"],
+  ["flash_ms", "flash-ms", "flash-ms-value"],
+  ["edge_band_width", "band-width", "band-width-value"],
+];
+// Opacity is stored as 0..1 in config and shown as percent in the UI.
+const PERCENT_SLIDERS = [
+  ["edge_band_opacity", "band-opacity", "band-opacity-value"],
+  ["screen_flash_opacity", "screen-opacity", "screen-opacity-value"],
+];
+const DEFAULTS = {
+  theme: "dark",
+  display_time: 3,
+  corner: "bottom_right",
+  toast: true,
+  edge_band: true,
+  screen_flash: false,
+  notify_on_copy: true,
+  notify_on_clear: true,
+  show_preview: false,
+  preview_chars: 40,
+  edge_band_width: 48,
+  flash_ms: 400,
+  edge_band_opacity: 0.35,
+  screen_flash_opacity: 0.25,
+};
 const cornerSelect = document.getElementById("corner-select");
 const previewNode = document.getElementById("preview");
 const previewImage = previewNode.querySelector(".custom-image");
@@ -46,12 +82,18 @@ function normalizeConfig(config) {
     normalized.custom_images.copy = normalized.custom_images.copy || "";
     normalized.custom_images.clear = normalized.custom_images.clear || "";
   }
-  normalized.display_time = Math.max(
-    1,
-    Math.min(60, Number(normalized.display_time || 3))
-  );
-  normalized.corner = normalized.corner || "bottom_right";
-  normalized.theme = normalized.theme || "dark";
+  normalized.display_time = Math.max(1, Math.min(60, Number(normalized.display_time || 3)));
+  normalized.corner = normalized.corner || DEFAULTS.corner;
+  normalized.theme = normalized.theme || DEFAULTS.theme;
+  for (const key of Object.keys(SWITCHES)) {
+    normalized[key] = typeof normalized[key] === "boolean" ? normalized[key] : DEFAULTS[key];
+  }
+  for (const [key] of SLIDERS) {
+    normalized[key] = Number(normalized[key] ?? DEFAULTS[key]);
+  }
+  for (const [key] of PERCENT_SLIDERS) {
+    normalized[key] = Number(normalized[key] ?? DEFAULTS[key]);
+  }
   return normalized;
 }
 
@@ -123,8 +165,7 @@ function configureVisual(element, config, kind, customImageNode) {
   iconNode?.classList.remove("hidden");
   messageNode?.classList.remove("hidden");
   setIconKind(iconNode, kind);
-  messageNode.textContent =
-    kind === "copy" ? t("copied", "Copied!") : t("cleared", "Cleared");
+  messageNode.textContent = kind === "copy" ? t("copied", "Copied!") : t("cleared", "Cleared");
   return true;
 }
 
@@ -132,27 +173,54 @@ function scheduleHide() {
   if (state.hideTimer) {
     clearTimeout(state.hideTimer);
   }
-  if (state.hoverLock || !state.activeConfig) {
+  if (state.hoverLock || !state.activeConfig || !state.activeConfig.toast) {
     return;
   }
-  state.hideTimer = setTimeout(() => {
-    notification.classList.remove("visible");
-    setTimeout(() => notification.classList.add("hidden"), 420);
-  }, (state.activeConfig.display_time || 3) * 1000);
+  state.hideTimer = setTimeout(
+    () => {
+      notification.classList.remove("visible");
+      setTimeout(() => notification.classList.add("hidden"), 420);
+    },
+    (state.activeConfig.display_time || 3) * 1000
+  );
 }
 
-function showNotification(kind) {
+function truncatePreview(text, limit) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const chars = Array.from(flat);
+  return chars.length > limit ? chars.slice(0, limit).join("") + "…" : flat;
+}
+
+// With the toast turned off the window still needs a way to reach the menu
+// (settings / quit), so only the small menu handle stays on screen.
+function applyIdleState() {
   if (!state.activeConfig) return;
-  const rendered = configureVisual(notification, state.activeConfig, kind, customImageEl);
+  updateCorner(notification, state.activeConfig.corner);
+  if (!state.activeConfig.toast) {
+    if (state.hideTimer) clearTimeout(state.hideTimer);
+    notification.classList.remove("hidden");
+    notification.classList.add("visible", "handle-only");
+  } else if (notification.classList.contains("handle-only")) {
+    notification.classList.remove("handle-only", "visible");
+    notification.classList.add("hidden");
+  }
+}
+
+function showNotification(kind, text) {
+  const cfg = state.activeConfig;
+  if (!cfg || !cfg.toast) return;
+  const rendered = configureVisual(notification, cfg, kind, customImageEl);
   if (!rendered) return;
+  const showText = kind === "copy" && cfg.show_preview && text;
+  previewTextEl.textContent = showText ? truncatePreview(text, cfg.preview_chars) : "";
+  previewTextEl.classList.toggle("hidden", !showText);
   notification.classList.remove("hidden");
   notification.classList.add("visible");
   scheduleHide();
 }
 
 function toggleMenu(force) {
-  const willShow =
-    typeof force === "boolean" ? force : menu.classList.contains("hidden");
+  const willShow = typeof force === "boolean" ? force : menu.classList.contains("hidden");
   menu.classList.toggle("hidden", !willShow);
   menuButton.setAttribute("aria-expanded", willShow ? "true" : "false");
 }
@@ -162,10 +230,16 @@ async function pollClipboard() {
   try {
     const payload = await tauri.invoke("poll_clipboard");
     if (!payload || !payload.kind) return;
-    if (payload.kind === "copy") {
-      showNotification("copy");
-    } else if (payload.kind === "clear") {
-      showNotification("clear");
+    const cfg = state.activeConfig;
+    if (!cfg) return;
+    if (payload.kind === "copy" || payload.kind === "clear") {
+      const wanted = payload.kind === "copy" ? cfg.notify_on_copy : cfg.notify_on_clear;
+      if (!wanted) return;
+      showNotification(payload.kind, payload.text);
+      // Band / full-screen flashes are driven by the Rust side (own settings).
+      tauri.invoke("flash_notify", { kind: payload.kind }).catch((error) => {
+        console.error("flash failed", error);
+      });
     }
   } catch (error) {
     console.error("poll failed", error);
@@ -196,7 +270,7 @@ async function openSettings() {
   if (window.__TAURI__?.window?.getCurrentWindow) {
     const { getCurrentWindow, LogicalSize } = window.__TAURI__.window;
     const appWindow = getCurrentWindow();
-    await appWindow.setSize(new LogicalSize(420, 600));
+    await appWindow.setSize(new LogicalSize(460, 640));
   }
 }
 
@@ -207,12 +281,39 @@ function updatePreviewText() {
   configureVisual(previewNode, state.pendingConfig, "copy", previewImage);
 }
 
+// The preview-length slider only matters while the preview is on.
+function previewCharsRow(config) {
+  document.getElementById("preview-chars").disabled = !config.show_preview;
+}
+
+function updateAllOffNote() {
+  const c = state.pendingConfig;
+  if (!c) return;
+  const noMethod = !c.toast && !c.edge_band && !c.screen_flash;
+  const noEvent = !c.notify_on_copy && !c.notify_on_clear;
+  allOffNote.classList.toggle("hidden", !(noMethod || noEvent));
+}
+
 function setFormFromConfig(config) {
   const normalized = normalizeConfig(config);
   [...themeChoices.querySelectorAll("input[name='theme']")].forEach((input) => {
     input.checked = input.value === normalized.theme;
   });
   rangeInput.value = normalized.display_time;
+  for (const [key, input] of Object.entries(SWITCHES)) {
+    input.checked = normalized[key];
+  }
+  for (const [key, inputId, labelId] of SLIDERS) {
+    document.getElementById(inputId).value = normalized[key];
+    document.getElementById(labelId).textContent = normalized[key];
+  }
+  for (const [key, inputId, labelId] of PERCENT_SLIDERS) {
+    const percent = Math.round(normalized[key] * 100);
+    document.getElementById(inputId).value = percent;
+    document.getElementById(labelId).textContent = percent;
+  }
+  previewCharsRow(normalized);
+  updateAllOffNote();
   cornerSelect.value = normalized.corner;
   copyPathLabel.textContent = normalized.custom_images.copy || "";
   clearPathLabel.textContent = normalized.custom_images.clear || "";
@@ -229,9 +330,16 @@ function persistConfig() {
     clearTimeout(state.saveTimer);
   }
   state.saveTimer = setTimeout(() => {
-    tauri.invoke("save_config", { config: state.pendingConfig }).catch((error) => {
-      console.error("Failed to save config", error);
-    });
+    tauri
+      .invoke("save_config", { config: state.pendingConfig })
+      .then((saved) => {
+        // Apply immediately (no restart needed).
+        state.activeConfig = normalizeConfig(saved);
+        applyIdleState();
+      })
+      .catch((error) => {
+        console.error("Failed to save config", error);
+      });
   }, 400);
 }
 
@@ -240,6 +348,34 @@ function cloneConfig(config) {
 }
 
 function wireSettings() {
+  for (const [key, inputId, labelId] of PERCENT_SLIDERS) {
+    const input = document.getElementById(inputId);
+    input.addEventListener("input", () => {
+      if (!state.pendingConfig) return;
+      state.pendingConfig[key] = Number(input.value) / 100;
+      document.getElementById(labelId).textContent = input.value;
+      persistConfig();
+    });
+  }
+  for (const [key, input] of Object.entries(SWITCHES)) {
+    input.addEventListener("change", () => {
+      if (!state.pendingConfig) return;
+      state.pendingConfig[key] = input.checked;
+      previewCharsRow(state.pendingConfig);
+      updateAllOffNote();
+      persistConfig();
+    });
+  }
+  for (const [key, inputId, labelId] of SLIDERS) {
+    const input = document.getElementById(inputId);
+    input.addEventListener("input", () => {
+      if (!state.pendingConfig) return;
+      state.pendingConfig[key] = Number(input.value);
+      document.getElementById(labelId).textContent = input.value;
+      persistConfig();
+    });
+  }
+
   themeChoices.addEventListener("change", (event) => {
     if (!state.pendingConfig) return;
     const value = event.target?.value;
@@ -276,9 +412,7 @@ function wireSettings() {
       ],
     });
     if (!selected) return;
-    state.pendingConfig.custom_images[kind] = Array.isArray(selected)
-      ? selected[0]
-      : selected;
+    state.pendingConfig.custom_images[kind] = Array.isArray(selected) ? selected[0] : selected;
     copyPathLabel.textContent = state.pendingConfig.custom_images.copy || "";
     clearPathLabel.textContent = state.pendingConfig.custom_images.clear || "";
     persistConfig();
@@ -347,15 +481,14 @@ async function hydrate() {
   } catch (error) {
     console.error("Failed to load config", error);
     state.activeConfig = normalizeConfig({
-      theme: "dark",
-      display_time: 3,
-      corner: "bottom_right",
+      ...DEFAULTS,
       custom_images: { copy: "", clear: "" },
     });
   }
   state.pendingConfig = normalizeConfig(cloneConfig(state.activeConfig));
   setFormFromConfig(state.pendingConfig);
   configureVisual(previewNode, state.pendingConfig, "copy", previewImage);
+  applyIdleState();
   initHoverBehaviour();
   initMenu();
   wireSettings();
