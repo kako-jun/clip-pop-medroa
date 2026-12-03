@@ -16,7 +16,21 @@ customImagesLabel: Custom images
 copyImage: Copy image
 clearImage: Clear image
 previewLabel: Preview
-restartNotice: Changes are written to config.yaml and applied after restarting the app.
 menuSettings: Settings
 menuQuit: Quit
 hoverHint: Hold the pointer here to keep the popup visible.
+sectionMethods: How to notify
+toastLabel: Toast popup
+edgeBandLabel: Edge band flash (right edge)
+screenFlashLabel: Full-screen flash
+sectionEvents: When to notify
+notifyCopyLabel: When copied (red)
+notifyClearLabel: When cleared (blue)
+sectionToast: Toast
+showPreviewLabel: Show copied text
+previewCharsLabel: Preview length (characters)
+sectionFlash: Flash
+flashMsLabel: Flash length
+bandWidthLabel: Band width
+allOffNote: "No notification will be shown: every notification method or every event is turned off. Turn at least one method and one event on."
+appliedNotice: Changes are saved to config.yaml and applied immediately.

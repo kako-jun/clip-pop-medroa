@@ -1,11 +1,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{collections::HashMap, env, fs, path::PathBuf};
+use std::{
+    collections::HashMap,
+    env, fs,
+    path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
 
 use arboard::Clipboard;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder,
+};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -49,6 +57,28 @@ struct AppConfig {
     display_time: u64,
     corner: Corner,
     custom_images: CustomImages,
+    /// 気づかせ方1: 隅のトースト
+    toast: bool,
+    /// 気づかせ方2: 右辺の帯フラッシュ
+    edge_band: bool,
+    /// 気づかせ方3: 全画面フラッシュ
+    screen_flash: bool,
+    /// クリップボードに入ったとき（赤）に通知するか
+    notify_on_copy: bool,
+    /// クリップボードが空になったとき（青）に通知するか
+    notify_on_clear: bool,
+    /// トーストにクリップボードの文字列を出すか
+    show_preview: bool,
+    /// プレビューに出す先頭の文字数
+    preview_chars: u32,
+    /// 帯の幅（論理 px）
+    edge_band_width: u32,
+    /// 帯の不透明度
+    edge_band_opacity: f32,
+    /// 全画面フラッシュの不透明度
+    screen_flash_opacity: f32,
+    /// 帯・全画面フラッシュの長さ（ミリ秒）
+    flash_ms: u32,
 }
 
 impl Default for AppConfig {
@@ -58,8 +88,30 @@ impl Default for AppConfig {
             display_time: 3,
             corner: Corner::BottomRight,
             custom_images: CustomImages::default(),
+            toast: true,
+            edge_band: true,
+            screen_flash: false,
+            notify_on_copy: true,
+            notify_on_clear: true,
+            show_preview: false,
+            preview_chars: 40,
+            edge_band_width: 48,
+            edge_band_opacity: 0.35,
+            screen_flash_opacity: 0.25,
+            flash_ms: 400,
         }
     }
+}
+
+/// 実行中の設定（保存すると即座に差し替わる）
+#[derive(Default)]
+struct ConfigState(Mutex<AppConfig>);
+
+/// フラッシュ窓の世代番号（連続発火時に古い非表示処理を無効化する）
+#[derive(Default)]
+struct FlashGeneration {
+    band: AtomicU64,
+    screen: AtomicU64,
 }
 
 #[derive(Default)]
@@ -126,7 +178,20 @@ fn sanitize_config(mut cfg: AppConfig) -> AppConfig {
     if cfg.display_time > 60 {
         cfg.display_time = 60;
     }
+    cfg.preview_chars = cfg.preview_chars.clamp(1, 200);
+    cfg.edge_band_width = cfg.edge_band_width.clamp(8, 400);
+    cfg.edge_band_opacity = clamp_f32(cfg.edge_band_opacity, 0.05, 0.8, 0.35);
+    cfg.screen_flash_opacity = clamp_f32(cfg.screen_flash_opacity, 0.05, 0.5, 0.25);
+    cfg.flash_ms = cfg.flash_ms.clamp(150, 1500);
     cfg
+}
+
+fn clamp_f32(value: f32, min: f32, max: f32, fallback: f32) -> f32 {
+    if value.is_nan() {
+        fallback
+    } else {
+        value.clamp(min, max)
+    }
 }
 
 fn locale_candidates(raw: &str) -> Vec<String> {
@@ -156,8 +221,168 @@ fn load_config() -> Result<AppConfig, String> {
 }
 
 #[tauri::command]
-fn save_config(config: AppConfig) -> Result<(), String> {
-    write_config(&config).map_err(|e| e.to_string())
+async fn save_config(
+    config: AppConfig,
+    app: AppHandle,
+    state: State<'_, ConfigState>,
+) -> Result<AppConfig, String> {
+    write_config(&config).map_err(|e| e.to_string())?;
+    let sanitized = sanitize_config(config);
+    *state.0.lock() = sanitized.clone();
+    // 新しく有効になったフラッシュ窓を事前に用意する（失敗しても保存は成功扱い）
+    prepare_overlays(&app, &sanitized);
+    Ok(sanitized)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum FlashMode {
+    Band,
+    Screen,
+}
+
+impl FlashMode {
+    fn label(self) -> &'static str {
+        match self {
+            FlashMode::Band => "flash-band",
+            FlashMode::Screen => "flash-screen",
+        }
+    }
+}
+
+/// 主画面の (位置, サイズ, スケール) を物理 px で返す
+fn primary_geometry(app: &AppHandle) -> Option<(PhysicalPosition<i32>, PhysicalSize<u32>, f64)> {
+    let monitor = app.primary_monitor().ok().flatten().or_else(|| {
+        app.available_monitors()
+            .ok()
+            .and_then(|m| m.into_iter().next())
+    })?;
+    Some((*monitor.position(), *monitor.size(), monitor.scale_factor()))
+}
+
+/// フラッシュ用の透明窓を（無ければ）作る。作成は非表示。
+/// 常に最前面・タスクバー非表示・フォーカスを奪わない（クリック透過は show 後に設定）。
+fn ensure_overlay(app: &AppHandle, mode: FlashMode) -> Result<tauri::WebviewWindow, String> {
+    if let Some(window) = app.get_webview_window(mode.label()) {
+        return Ok(window);
+    }
+    let window =
+        WebviewWindowBuilder::new(app, mode.label(), WebviewUrl::App("overlay.html".into()))
+            .title("Clip Pop Medroa Flash")
+            .decorations(false)
+            .transparent(true)
+            .resizable(false)
+            .shadow(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .visible(false)
+            .build()
+            .map_err(|e| e.to_string())?;
+    Ok(window)
+}
+
+fn prepare_overlays(app: &AppHandle, cfg: &AppConfig) {
+    if cfg.edge_band {
+        if let Err(e) = ensure_overlay(app, FlashMode::Band) {
+            eprintln!("failed to prepare edge band window: {e}");
+        }
+    }
+    if cfg.screen_flash {
+        if let Err(e) = ensure_overlay(app, FlashMode::Screen) {
+            eprintln!("failed to prepare screen flash window: {e}");
+        }
+    }
+}
+
+fn run_flash(
+    app: &AppHandle,
+    generation: &FlashGeneration,
+    mode: FlashMode,
+    kind: &str,
+    cfg: &AppConfig,
+) -> Result<(), String> {
+    let window = ensure_overlay(app, mode)?;
+    let (pos, size, scale) = primary_geometry(app).ok_or("no monitor found")?;
+    let (x, width, opacity) = match mode {
+        FlashMode::Band => {
+            let w = ((cfg.edge_band_width as f64 * scale).round() as u32).min(size.width);
+            (
+                pos.x + size.width as i32 - w as i32,
+                w,
+                cfg.edge_band_opacity,
+            )
+        }
+        FlashMode::Screen => (pos.x, size.width, cfg.screen_flash_opacity),
+    };
+    window
+        .set_size(PhysicalSize::new(width, size.height))
+        .map_err(|e| e.to_string())?;
+    window
+        .set_position(PhysicalPosition::new(x, pos.y))
+        .map_err(|e| e.to_string())?;
+    window.show().map_err(|e| e.to_string())?;
+    // クリック透過は窓が実体化した（show 済みの）後に設定する。
+    // Linux(GTK) では未実体化の窓に設定すると tao が panic するため、毎回 show の直後に行う。
+    window
+        .set_ignore_cursor_events(true)
+        .map_err(|e| e.to_string())?;
+    // 常に最前面を再主張（他のアプリに押し下げられた場合に備える）
+    let _ = window.set_always_on_top(true);
+
+    let counter = match mode {
+        FlashMode::Band => &generation.band,
+        FlashMode::Screen => &generation.screen,
+    };
+    let my_gen = counter.fetch_add(1, Ordering::SeqCst) + 1;
+    let script = format!(
+        "window.__flash && window.__flash({:?}, {}, {});",
+        kind, opacity, cfg.flash_ms
+    );
+    window.eval(&script).map_err(|e| e.to_string())?;
+
+    // アニメーション終了後に窓を隠す（後続のフラッシュが走っていれば何もしない）
+    let app = app.clone();
+    let hide_after = Duration::from_millis(cfg.flash_ms as u64 + 120);
+    std::thread::spawn(move || {
+        std::thread::sleep(hide_after);
+        let gen = app.state::<FlashGeneration>();
+        let counter = match mode {
+            FlashMode::Band => &gen.band,
+            FlashMode::Screen => &gen.screen,
+        };
+        if counter.load(Ordering::SeqCst) == my_gen {
+            if let Some(w) = app.get_webview_window(mode.label()) {
+                let _ = w.hide();
+            }
+        }
+    });
+    Ok(())
+}
+
+/// copy / clear を受けて、有効な帯・全画面フラッシュを発火する（トーストは JS 側）
+#[tauri::command]
+async fn flash_notify(
+    kind: String,
+    app: AppHandle,
+    config: State<'_, ConfigState>,
+    generation: State<'_, FlashGeneration>,
+) -> Result<(), String> {
+    let cfg = config.0.lock().clone();
+    let wanted = match kind.as_str() {
+        "copy" => cfg.notify_on_copy,
+        "clear" => cfg.notify_on_clear,
+        _ => false,
+    };
+    if !wanted {
+        return Ok(());
+    }
+    if cfg.edge_band {
+        run_flash(&app, &generation, FlashMode::Band, &kind, &cfg)?;
+    }
+    if cfg.screen_flash {
+        run_flash(&app, &generation, FlashMode::Screen, &kind, &cfg)?;
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -217,7 +442,12 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(ClipboardState(Mutex::new(None)))
+        .manage(FlashGeneration::default())
+        .manage(ConfigState(Mutex::new(read_config().unwrap_or_default())))
         .setup(|app| {
+            let initial = app.state::<ConfigState>().0.lock().clone();
+            prepare_overlays(app.handle(), &initial);
+
             let window = app
                 .get_webview_window("main")
                 .expect("failed to get main window");
@@ -237,6 +467,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             exit_app,
+            flash_notify,
             load_config,
             load_locale,
             poll_clipboard,
@@ -316,6 +547,7 @@ mod tests {
                     copy: Some("/tmp/copy.png".into()),
                     ..Default::default()
                 },
+                ..Default::default()
             };
 
             write_config(&cfg).expect("write should work");
@@ -330,6 +562,86 @@ mod tests {
                 persisted.custom_images.copy.as_deref(),
                 Some("/tmp/copy.png")
             );
+        });
+    }
+
+    #[test]
+    fn notify_defaults() {
+        let cfg = AppConfig::default();
+        assert!(cfg.toast && cfg.edge_band && !cfg.screen_flash);
+        assert!(cfg.notify_on_copy && cfg.notify_on_clear);
+        assert!(
+            !cfg.show_preview,
+            "current behaviour shows no clipboard text"
+        );
+        assert_eq!(cfg.preview_chars, 40);
+        assert_eq!(cfg.edge_band_width, 48);
+        assert_eq!(cfg.flash_ms, 400);
+    }
+
+    #[test]
+    fn legacy_config_without_new_keys_loads_with_defaults() {
+        let legacy = "theme: light\ndisplay_time: 5\ncorner: top_left\ncustom_images:\n  copy: ''\n  clear: ''\n";
+        let cfg: AppConfig = serde_yml::from_str(legacy).expect("legacy yaml should parse");
+        let cfg = sanitize_config(cfg);
+        assert!(matches!(cfg.theme, Theme::Light));
+        assert_eq!(cfg.display_time, 5);
+        assert!(cfg.toast && cfg.edge_band && !cfg.screen_flash);
+        assert!(cfg.notify_on_copy && cfg.notify_on_clear);
+        assert_eq!(cfg.flash_ms, 400);
+    }
+
+    #[test]
+    fn sanitize_clamps_notify_values() {
+        let cfg = sanitize_config(AppConfig {
+            preview_chars: 0,
+            edge_band_width: 5000,
+            edge_band_opacity: 5.0,
+            screen_flash_opacity: -1.0,
+            flash_ms: 9999,
+            ..Default::default()
+        });
+        assert_eq!(cfg.preview_chars, 1);
+        assert_eq!(cfg.edge_band_width, 400);
+        assert_eq!(cfg.edge_band_opacity, 0.8);
+        assert_eq!(cfg.screen_flash_opacity, 0.05);
+        assert_eq!(cfg.flash_ms, 1500);
+
+        let cfg = sanitize_config(AppConfig {
+            preview_chars: 999,
+            edge_band_width: 1,
+            flash_ms: 1,
+            edge_band_opacity: f32::NAN,
+            ..Default::default()
+        });
+        assert_eq!(cfg.preview_chars, 200);
+        assert_eq!(cfg.edge_band_width, 8);
+        assert_eq!(cfg.flash_ms, 150);
+        assert_eq!(cfg.edge_band_opacity, 0.35);
+    }
+
+    #[test]
+    fn new_keys_roundtrip_independently() {
+        with_temp_config_dir(|dir| {
+            let cfg = AppConfig {
+                toast: false,
+                screen_flash: true,
+                notify_on_copy: false,
+                show_preview: true,
+                ..Default::default()
+            };
+            write_config(&cfg).expect("write should work");
+            let contents = fs::read_to_string(dir.join("config.yaml")).unwrap();
+            let persisted: AppConfig = serde_yml::from_str(&contents).unwrap();
+            assert!(!persisted.toast);
+            assert!(persisted.edge_band, "edge_band must stay independent");
+            assert!(persisted.screen_flash);
+            assert!(!persisted.notify_on_copy);
+            assert!(
+                persisted.notify_on_clear,
+                "notify_on_clear must stay independent"
+            );
+            assert!(persisted.show_preview);
         });
     }
 }

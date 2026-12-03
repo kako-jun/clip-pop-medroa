@@ -2,6 +2,43 @@
 
 clip-pop-medroa — Design System
 
+## 兄弟アプリ共通の規則（設定画面）
+
+clip-pop-medroa と keyboardrum は兄弟アプリで、**設定画面の骨格を揃える**。この節は両リポの `DESIGN.md` で**同じ節構成・同じ内容**にする（正本はこの節。変えるときは相手リポ <https://github.com/kako-jun/keyboardrum> の同節も同じ変更を入れる）。違ってよいのは配色・雰囲気だけ（medroa=dark/light/custom テーマ、keyboardrum=夜のライブハウス風ダーク固定）。
+
+### 画面構成
+- 見出し（アプリ名）＋閉じるボタン → 本文。本文は**セクション**（小見出し＋行の並び）の縦積み。セクション間は 1px の薄い区切り線。
+- 1行 = 左にラベル、右に部品（最小高 40px）。ラベルは 0.95rem / 600、セクション見出しは 0.85rem / 600 / 字間 0.04em / 不透明度 0.7。
+
+### 部品
+| 部品 | 形 |
+| --- | --- |
+| スイッチ（オンオフ） | 40×24px・角丸 12px の軌道＋18px の白い丸。オン=アクセント色 `#0a84ff`、オフ=`rgba(255,255,255,0.2)`。120ms |
+| スライダー | 幅 140px・アクセント色 `#0a84ff`、右に現在値（単位付き・右寄せ） |
+| セレクト | 角丸 8px・1px の `rgba(255,255,255,0.4)` 枠・パディング `6px 12px` |
+| セグメント（2〜3択） | 角丸 8px の枠に択を並べ、選択中は `rgba(255,255,255,0.22)` |
+| ボタン | 角丸 8px・同じ枠・パディング `6px 12px` |
+
+フォーカスは `2px solid #fff` のアウトライン（キーボード操作で見えること）。
+
+### 余白・角丸グリッド
+4px 基準。行内ギャップ 16px、セクション間 20px、パネル内側 24px。角丸は 8px（部品）/ 10px（案内）/ 18px（パネル）。
+
+### 挙動
+- **即反映**: 操作したら保存・反映する（OK/適用ボタンなし・再起動不要）。保存は 400ms デバウンス。
+- 他のキーを暗黙に変えない（キーは直交）。無効な部品は disabled にして理由が分かる位置に置く。
+
+### 案内メッセージ
+- 状態に関する警告は**設定画面の先頭に常時表示**（`rgba(255,59,48,0.18)` 地・赤枠・角丸 10px・0.9rem）。暗黙にしない。例: 通知がすべてオフのとき。
+- 補足は各セクション末尾の 0.85rem・不透明度 0.7 の注記。
+
+## medroa の配色・フラッシュ色
+
+- 通知の色の意味: **赤 `rgb(255,59,48)` = クリップボードに入った（copy）、青 `rgb(10,132,255)` = 空になった（clear）**。帯・全画面フラッシュで共通。
+- 帯: 主画面の右辺・幅 48px（8〜400）・縦は画面全高・不透明度 0.35（上限 0.8）。全画面: 不透明度 0.25（上限 0.5）。
+- 動き: 約 400ms（150〜1500）で 0 → ピーク（30%地点）→ 0 の 1 回だけ。連続点滅・強い白フラッシュは使わない（光過敏への配慮）。
+- トーストをオフにしたとき、︙メニューへの入口として `rgba(0,0,0,0.35)` の小さなハンドルを隅に残す。
+
 ## 1. Visual Theme & Atmosphere
 
 Floating glassmorphism notification. A frameless, transparent Tauri window that appears briefly over other apps — a clipboard toast that's nearly invisible until it matters. Semi-transparent dark surfaces with backdrop blur create a glass panel effect. The UI exists at the periphery of attention.
@@ -99,7 +136,7 @@ Unicode symbols: `⧉` (copy), `⌦` (clear), `⚙` (settings), `⏻` (power).
 ### Window
 
 - Collapsed: `420 × 260px`
-- Settings expanded: `420 × 600px`
+- Settings expanded: `460 × 640px`
 - Frameless, transparent, always-on-top, skip-taskbar
 
 ### Notification Positioning
@@ -174,7 +211,7 @@ Corner classes: bottom-right/left, top-right/left. Offset `32px` from edges.
 
 ## 8. Responsive Behavior
 
-Desktop-only Tauri app. Fixed window sizes (420×260 / 420×600). No breakpoints.
+Desktop-only Tauri app. Fixed window sizes (420×260 / 460×640 with settings). No breakpoints.
 
 ## 9. Agent Prompt Guide
 

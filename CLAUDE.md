@@ -15,7 +15,8 @@ Clip Pop MedroaはTauri v2で構築された軽量なクリップボード通知
 - **フロントエンド**: プレーンHTML/CSS/JS (`src/`) - バンドラー不要
   - `index.html` - オーバーレイUIの構造
   - `styles.css` - テーマ用スタイル (dark/light/custom)
-  - `main.js` - Tauri IPC、クリップボードポーリング、UIロジック
+  - `main.js` - Tauri IPC、クリップボードポーリング、UIロジック、設定画面
+  - `overlay.html` / `overlay.css` / `overlay.js` - 帯・全画面フラッシュ窓のページ（Rust が `eval` で `__flash` を呼ぶ）
 
 ## よく使うコマンド
 
@@ -45,6 +46,9 @@ cargo clippy               # Rustコードをリント (src-tauri/から)
 - **JSビルドツールチェーンなし** - シンプルさのためバニラJSを使用
 - **Tauri v2** - v1から最近移行; `tauri::Manager`と更新されたAPIを使用
 - **ポーリングベースのクリップボード** - クロスプラットフォーム互換性のためネイティブフックではなくインターバルポーリングを使用
+- **気づかせ方3段階は独立キー** - `toast` / `edge_band` / `screen_flash`、`notify_on_copy` / `notify_on_clear`、`show_preview` は互いに暗黙の結合を持たない。新しい設定を足すときも直交に保つ
+- **フラッシュ窓は事前作成＋表示切替** - 起動時／設定で有効化した時に非表示で作り、フラッシュごとに主画面へ移動して表示し、`flash_ms` 後に隠す。オンデマンド作成だと初回のWebView起動が遅くフラッシュが遅れ、Windows では同期コマンド内の窓作成がデッドロックしうるため。位置・サイズは毎回主画面から再計算。窓へは capability 不要の `eval` で指示（JS 側に Tauri API を持たせない）
+- **設定は保存で即反映** - `save_config` が実行中の設定（`ConfigState`）を差し替える。`toast` オフ時も︙メニューに届くよう小さなハンドルを残す
 - **常に最前面の透明ウィンドウ** - 常に表示されるフレームレスオーバーレイ
 
 ## CI/CD
