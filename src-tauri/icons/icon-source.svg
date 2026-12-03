@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<clipPath id="board"><rect x="116" y="92" width="280" height="340" rx="28"/></clipPath>
+<g clip-path="url(#board)"><rect x="116" y="92" width="140" height="340" fill="#4FC3F7"/><rect x="256" y="92" width="140" height="340" fill="#FF5722"/></g>
+<path fill="#ECEFF1" fill-rule="evenodd" d="M214 68 H298 A18 18 0 0 1 316 86 V114 A18 18 0 0 1 298 132 H214 A18 18 0 0 1 196 114 V86 A18 18 0 0 1 214 68 Z M237 84 H275 A11 11 0 0 1 275 106 H237 A11 11 0 0 1 237 84 Z"/>
+</svg>
