@@ -63,3 +63,7 @@ cargo clippy               # Rustコードをリント (src-tauri/から)
 ## デザインシステム
 
 UIの生成・修正時は `DESIGN.md` に定義されたデザインシステムに従うこと。定義外の色・フォント・スペーシングを勝手に使わない。
+
+## アプリアイコン
+
+原画は `src-tauri/icons/icon-source.svg`。`uv run --with cairosvg --with pillow python3 scripts/gen_app_icon.py` で `src-tauri/icons/` の icon.png / icon.ico / icon.icns / 32x32.png / 128x128.png / 128x128@2x.png を再生成する（生成物は直接編集しない）。
