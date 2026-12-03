@@ -1,7 +1,7 @@
 """アプリアイコン生成: src-tauri/icons/icon-source.svg から各サイズを直接レンダリングする。
 
 実行: uv run --with cairosvg --with pillow python3 scripts/gen_app_icon.py
-マークの描画範囲(x116-396, y68-432)を四辺10%余白(幅80%)で収まるよう viewBox を調整する。
+マークの描画範囲(x116-396, y68-432)を高さ80%（上下約10%余白。縦長マークのため左右は約19%）で収まるよう viewBox を調整する。
 ラスタの拡大はせず、サイズごとに SVG から描画する。
 """
 import io
