@@ -112,6 +112,8 @@ struct ConfigState(Mutex<AppConfig>);
 struct FlashGeneration {
     band: AtomicU64,
     screen: AtomicU64,
+    /// 「表示＋世代更新」と「世代確認＋非表示」を直列化する（非表示が新しいフラッシュを消さないように）
+    lock: Mutex<()>,
 }
 
 #[derive(Default)]
@@ -220,6 +222,7 @@ fn load_config() -> Result<AppConfig, String> {
     read_config().map_err(|e| e.to_string())
 }
 
+// async: 窓の作成を含むため。Windows では同期コマンド内の窓作成がデッドロックしうる
 #[tauri::command]
 async fn save_config(
     config: AppConfig,
@@ -249,13 +252,22 @@ impl FlashMode {
     }
 }
 
-/// 主画面の (位置, サイズ, スケール) を物理 px で返す
-fn primary_geometry(app: &AppHandle) -> Option<(PhysicalPosition<i32>, PhysicalSize<u32>, f64)> {
-    let monitor = app.primary_monitor().ok().flatten().or_else(|| {
-        app.available_monitors()
-            .ok()
-            .and_then(|m| m.into_iter().next())
-    })?;
+/// 通知の表示先モニタを決める唯一の規則（トースト窓とフラッシュ窓で共通）:
+/// トースト窓（main）のいるモニタ → 取れなければ主画面 → 取れなければ最初のモニタ。
+fn target_monitor(app: &AppHandle) -> Option<tauri::Monitor> {
+    app.get_webview_window("main")
+        .and_then(|w| w.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())
+        .or_else(|| {
+            app.available_monitors()
+                .ok()
+                .and_then(|m| m.into_iter().next())
+        })
+}
+
+/// 表示先モニタの (位置, サイズ, スケール) を物理 px で返す
+fn target_geometry(app: &AppHandle) -> Option<(PhysicalPosition<i32>, PhysicalSize<u32>, f64)> {
+    let monitor = target_monitor(app)?;
     Some((*monitor.position(), *monitor.size(), monitor.scale_factor()))
 }
 
@@ -275,6 +287,8 @@ fn ensure_overlay(app: &AppHandle, mode: FlashMode) -> Result<tauri::WebviewWind
             .always_on_top(true)
             .skip_taskbar(true)
             .focused(false)
+            // Windows では show のたびにアクティブ化されフォーカスを奪うため作成時に無効化
+            .focusable(false)
             .visible(false)
             .build()
             .map_err(|e| e.to_string())?;
@@ -302,7 +316,9 @@ fn run_flash(
     cfg: &AppConfig,
 ) -> Result<(), String> {
     let window = ensure_overlay(app, mode)?;
-    let (pos, size, scale) = primary_geometry(app).ok_or("no monitor found")?;
+    // 表示〜世代更新の間、非表示スレッドの確認＋hide と競合させない
+    let _guard = generation.lock.lock();
+    let (pos, size, scale) = target_geometry(app).ok_or("no monitor found")?;
     let (x, width, opacity) = match mode {
         FlashMode::Band => {
             let w = ((cfg.edge_band_width as f64 * scale).round() as u32).min(size.width);
@@ -340,7 +356,8 @@ fn run_flash(
     );
     window.eval(&script).map_err(|e| e.to_string())?;
 
-    // アニメーション終了後に窓を隠す（後続のフラッシュが走っていれば何もしない）
+    // アニメーション終了後に窓を隠す（後続のフラッシュが走っていれば何もしない）。
+    // 非同期ランタイムの timer は tokio を直接依存に足す必要があるため、軽量な専用スレッドで待つ。
     let app = app.clone();
     let hide_after = Duration::from_millis(cfg.flash_ms as u64 + 120);
     std::thread::spawn(move || {
@@ -350,6 +367,7 @@ fn run_flash(
             FlashMode::Band => &gen.band,
             FlashMode::Screen => &gen.screen,
         };
+        let _guard = gen.lock.lock();
         if counter.load(Ordering::SeqCst) == my_gen {
             if let Some(w) = app.get_webview_window(mode.label()) {
                 let _ = w.hide();
@@ -360,6 +378,7 @@ fn run_flash(
 }
 
 /// copy / clear を受けて、有効な帯・全画面フラッシュを発火する（トーストは JS 側）
+// async: 窓の作成を含むため。Windows では同期コマンド内の窓作成がデッドロックしうる
 #[tauri::command]
 async fn flash_notify(
     kind: String,
@@ -453,12 +472,15 @@ fn main() {
                 .expect("failed to get main window");
 
             // Position window in bottom-right corner
-            if let Some(monitor) = window.current_monitor()? {
+            // 表示先はフラッシュ窓と同じ規則（target_monitor）で決める。
+            // main 自身の current_monitor が最優先なので、起動時の挙動は従来と同じ。
+            if let Some(monitor) = target_monitor(app.handle()) {
                 let screen_size = monitor.size();
+                let origin = monitor.position();
                 let window_size = window.outer_size()?;
 
-                let x = screen_size.width as i32 - window_size.width as i32 - 32;
-                let y = screen_size.height as i32 - window_size.height as i32 - 32;
+                let x = origin.x + screen_size.width as i32 - window_size.width as i32 - 32;
+                let y = origin.y + screen_size.height as i32 - window_size.height as i32 - 32;
 
                 window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }))?;
             }
