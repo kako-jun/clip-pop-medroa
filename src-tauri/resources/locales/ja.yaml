@@ -32,5 +32,7 @@ previewCharsLabel: プレビューの文字数
 sectionFlash: フラッシュ
 flashMsLabel: フラッシュの長さ
 bandWidthLabel: 帯の幅
+bandOpacityLabel: 帯の濃さ
+screenOpacityLabel: 全画面フラッシュの濃さ
 allOffNote: "いまの設定では通知がまったく出ません（気づかせ方がすべてオフ、または通知するときがすべてオフ）。気づかせ方と通知するときを、それぞれ1つ以上オンにしてください。"
 appliedNotice: 変更は config.yaml に保存され、すぐ反映されます。

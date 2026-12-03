@@ -33,6 +33,11 @@ const SLIDERS = [
   ["flash_ms", "flash-ms", "flash-ms-value"],
   ["edge_band_width", "band-width", "band-width-value"],
 ];
+// Opacity is stored as 0..1 in config and shown as percent in the UI.
+const PERCENT_SLIDERS = [
+  ["edge_band_opacity", "band-opacity", "band-opacity-value"],
+  ["screen_flash_opacity", "screen-opacity", "screen-opacity-value"],
+];
 const DEFAULTS = {
   theme: "dark",
   display_time: 3,
@@ -46,6 +51,8 @@ const DEFAULTS = {
   preview_chars: 40,
   edge_band_width: 48,
   flash_ms: 400,
+  edge_band_opacity: 0.35,
+  screen_flash_opacity: 0.25,
 };
 const cornerSelect = document.getElementById("corner-select");
 const previewNode = document.getElementById("preview");
@@ -82,6 +89,9 @@ function normalizeConfig(config) {
     normalized[key] = typeof normalized[key] === "boolean" ? normalized[key] : DEFAULTS[key];
   }
   for (const [key] of SLIDERS) {
+    normalized[key] = Number(normalized[key] ?? DEFAULTS[key]);
+  }
+  for (const [key] of PERCENT_SLIDERS) {
     normalized[key] = Number(normalized[key] ?? DEFAULTS[key]);
   }
   return normalized;
@@ -297,6 +307,11 @@ function setFormFromConfig(config) {
     document.getElementById(inputId).value = normalized[key];
     document.getElementById(labelId).textContent = normalized[key];
   }
+  for (const [key, inputId, labelId] of PERCENT_SLIDERS) {
+    const percent = Math.round(normalized[key] * 100);
+    document.getElementById(inputId).value = percent;
+    document.getElementById(labelId).textContent = percent;
+  }
   previewCharsRow(normalized);
   updateAllOffNote();
   cornerSelect.value = normalized.corner;
@@ -333,6 +348,15 @@ function cloneConfig(config) {
 }
 
 function wireSettings() {
+  for (const [key, inputId, labelId] of PERCENT_SLIDERS) {
+    const input = document.getElementById(inputId);
+    input.addEventListener("input", () => {
+      if (!state.pendingConfig) return;
+      state.pendingConfig[key] = Number(input.value) / 100;
+      document.getElementById(labelId).textContent = input.value;
+      persistConfig();
+    });
+  }
   for (const [key, input] of Object.entries(SWITCHES)) {
     input.addEventListener("change", () => {
       if (!state.pendingConfig) return;
