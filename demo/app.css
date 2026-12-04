@@ -1,0 +1,126 @@
+/* clip-pop-medroa デモ固有のテーマ（ガラス質の半透明ダーク。DESIGN.md の
+ * medroa 固有配色： rgba(18,18,24,0.88) の設定パネル、アクセント #0a84ff、
+ * フラッシュ色は赤 rgb(255,59,48)=コピー／青 rgb(10,132,255)=クリア）。
+ * 共通シェル（shell.css）が参照する CSS 変数の実値もここで定義する。
+ * 設定パネルの中身の見た目は settings.css（src/styles.css のコピー）が担当し、
+ * ここにはデモへの埋め込みに必要な上書きと、デモ専用の試し打ち枠だけを書く。 */
+:root {
+  --demo-accent: #4da3ff; /* #0a84ff を暗い背景で読めるよう少し明るくした案内用 */
+  --demo-text: #fff;
+  --demo-muted: rgba(255, 255, 255, 0.7);
+  --demo-surface: rgba(18, 18, 24, 0.88);
+  --demo-line: rgba(255, 255, 255, 0.1);
+}
+
+body {
+  /* settings.css のコピー元（src/styles.css）は Tauri 窓前提で
+   * width/height: 100vw/100vh・overflow: hidden なので、通常のページに戻す。 */
+  width: auto;
+  height: auto;
+  min-height: 100vh;
+  overflow: auto;
+  padding: 32px;
+  background:
+    radial-gradient(900px 420px at 12% -8%, rgba(10, 132, 255, 0.18), transparent 62%),
+    radial-gradient(800px 380px at 92% 0%, rgba(255, 59, 48, 0.1), transparent 62%),
+    #101016;
+  background-attachment: fixed;
+}
+
+/* 埋め込み用の上書き（settings.css は書き換えない） */
+/* 本物では .settings は窓いっぱいの absolute 配置。デモではシェルの流れに置く。 */
+.demo-shell .settings {
+  position: relative;
+  inset: auto;
+}
+/* 本物では本文は窓の高さでスクロールする。デモではページ全体でスクロールする。 */
+.demo-shell .settings .settings-body {
+  max-height: none;
+  overflow-y: visible;
+}
+/* shell.js は hidden 属性でパネルを隠すが、.section の display:flex が勝つため。
+ * （keyboardrum の settings.css 側にある [hidden] 規則の置き場所違い） */
+[hidden] {
+  display: none !important;
+}
+
+/* ヘッダ右の状態ピル（本物のヘッダはタイトル＋閉じるボタン。デモには閉じる窓が
+ * 無いため、閉じるボタンの代わりにデモであることを示すピルを置く） */
+.demo-pill {
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.7);
+  flex: none;
+}
+
+/* 試し打ち（デモ専用） */
+.demo-try {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.demo-try-buttons {
+  display: flex;
+  gap: 12px;
+}
+.demo-try-button {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.demo-try-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* 画面のつもりの枠。本物の帯／全画面フラッシュはモニタ全体に出るが、
+ * デモではこの枠の中だけに出す（README に明記）。 */
+.demo-stage {
+  position: relative;
+  height: 280px;
+  margin-top: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(500px 200px at 20% 0%, rgba(10, 132, 255, 0.14), transparent 70%),
+    linear-gradient(#23232e, #17171f);
+}
+.demo-screen-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.demo-band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  opacity: 0;
+  pointer-events: none;
+}
+/* 枠内トーストは fixed ではなく枠基準の absolute にする */
+.demo-stage .notification {
+  position: absolute;
+  z-index: 2;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 16px;
+  }
+  .settings-tab {
+    white-space: normal;
+  }
+}
