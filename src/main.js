@@ -159,7 +159,9 @@ function configureVisual(element, config, kind, customImageNode) {
     return false;
   }
 
-  element.classList.add(kind);
+  if (kind === "copy" || kind === "clear") {
+    element.classList.add(kind);
+  }
 
   if (usingCustom) {
     if (imgNode) {

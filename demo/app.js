@@ -86,7 +86,9 @@
       nodes.image.classList.add("hidden");
       return false;
     }
-    node.classList.add(kind);
+    if (kind === "copy" || kind === "clear") {
+      node.classList.add(kind);
+    }
     if (config.theme === "custom") {
       const data = imageData[kind];
       nodes.image.src = data;
