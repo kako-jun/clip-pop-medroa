@@ -218,6 +218,9 @@ function applyIdleState() {
     notification.classList.remove("hidden");
     notification.classList.add("visible", "handle-only");
   } else if (notification.classList.contains("handle-only")) {
+    // Leaving handle-only strips the event colour too (same as entering
+    // it above), so the last tint never leaks without a fresh configure.
+    notification.classList.remove("copy", "clear");
     notification.classList.remove("handle-only", "visible");
     notification.classList.add("hidden");
   }
