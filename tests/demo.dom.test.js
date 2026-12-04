@@ -114,6 +114,43 @@ test("T-15(b): demo configureToast は copy→clear の切替で前イベント�
   assert.equal(nodes.message.textContent, "消去しました。");
 });
 
+// ---------- S-2: demo updatePreview の表示/非表示 ----------
+// updatePreview は IIFE 内の関数だが、依存 (previewNode / previewNodes /
+// configureToast とその依存) がすべて抽出・注入可能なので、静的ガードでは
+// なく抽出評価で到達する (T-15(b) と同じ手法)。
+test("S-2: demo updatePreview は configureToast が false のときプレビューを非表示にし、true で再表示する", () => {
+  const code = [
+    extractConst(demoAppJs, "MESSAGES"),
+    extractFunction(demoAppJs, "updateCorner"),
+    extractFunction(demoAppJs, "configureToast"),
+    extractFunction(demoAppJs, "updatePreview"),
+    "return { updatePreview };",
+  ].join("\n");
+  const config = { theme: "custom", corner: "bottom_right" };
+  const imageData = { copy: "", clear: "" };
+  const previewNode = new StubElement("div", { class: "notification preview" });
+  previewNode.style = {};
+  const previewNodes = {
+    icon: new StubElement("span", { class: "icon" }),
+    message: new StubElement("span", { class: "message" }),
+    image: new StubElement("img", { class: "custom-image" }),
+  };
+  const factory = new Function("config", "imageData", "previewNode", "previewNodes", code);
+  const { updatePreview } = factory(config, imageData, previewNode, previewNodes);
+  updatePreview();
+  assert.equal(previewNode.style.display, "none", "custom＋画像なし (false) ではプレビューを隠す");
+  assert.equal(previewNode.classList.contains("copy"), false, "false 経路では kind も付かない");
+  imageData.copy = "data:image/png;base64,x";
+  updatePreview();
+  assert.equal(previewNode.style.display, "", "画像あり (true) では再表示する");
+  assert.ok(previewNode.classList.contains("copy"), "copy が付く");
+  config.theme = "dark";
+  imageData.copy = "";
+  updatePreview();
+  assert.equal(previewNode.style.display, "", "通常経路 (true) でも再表示のまま");
+  assert.ok(previewNode.classList.contains("copy"), "copy が付く");
+});
+
 test("C-4: 対象外キーでは選択もフォーカスも preventDefault も起きない", () => {
   const { doc, tabs, panels } = setup();
   for (const key of ["a", "Tab", "Enter"]) {
