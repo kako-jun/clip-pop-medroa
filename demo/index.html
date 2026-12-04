@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Clip Pop Medroa ブラウザ版デモ</title>
+<link rel="stylesheet" href="shell.css" />
+<link rel="stylesheet" href="settings.css" />
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="demo-shell">
+    <section class="demo-intro">
+      <header class="demo-intro-header">
+        <h1 class="demo-app-name"><b>Clip Pop Medroa</b></h1>
+        <p class="demo-lead">クリップボードの更新を監視し、コピー／クリアを隅のトーストや画面のフラッシュで知らせる、軽量な常時最前面クリップボードオーバーレイです。</p>
+      </header>
+
+      <section class="demo-section">
+        <h2>何ができるか</h2>
+        <p>気づかせ方は3段階あり、独立して個別にオンオフできます。「入ったとき」「空になったとき」のどちらで通知するかも選べます。</p>
+        <ul class="demo-mapping">
+          <li><span class="demo-mapping-part">トースト</span><span class="demo-mapping-keys">画面の隅に「コピーしました」／「消去しました」のバナーを出す</span></li>
+          <li><span class="demo-mapping-part">右辺の帯フラッシュ</span><span class="demo-mapping-keys">画面の右辺に縦長の半透明の帯が一瞬光る（赤＝コピー、青＝クリア）</span></li>
+          <li><span class="demo-mapping-part">全画面フラッシュ</span><span class="demo-mapping-keys">画面全体が一瞬光る（既定オフ）</span></li>
+        </ul>
+        <ul class="demo-list">
+          <li>トーストにコピーした文字列の先頭を出すこともできます（既定オフ。パスワード等が画面に出るのを避けるため）。</li>
+          <li>テーマはダーク／ライト／カスタム画像（PNG／WebP、イベントごとに指定）から選べます。</li>
+          <li>設定は保存すると即反映され、再起動は不要です。本物では OS 標準の設定フォルダの <code>config.yaml</code> に保存されます。</li>
+        </ul>
+      </section>
+
+      <section class="demo-section">
+        <h2>このデモで試せること</h2>
+        <ul class="demo-list">
+          <li>下の設定画面は本物そっくりの再現です。タブ切り替え（矢印キー対応）とすべての設定部品がそのまま効きます。</li>
+          <li>プレビューの下の「コピーを試す」「空にするを試す」ボタンで、今の設定のままトースト／帯／全画面フラッシュが実際に光ります。</li>
+        </ul>
+      </section>
+
+      <section class="demo-section">
+        <h2>本物（常駐版）との違い</h2>
+        <ul class="demo-list">
+          <li>このデモはクリップボードを監視しません。コピー／クリアの代わりにボタンで疑似的に発生させます。</li>
+          <li>帯／全画面フラッシュは、本物では画面全体（モニタ）に出ますが、デモではプレビューの枠の中だけに出ます。</li>
+          <li>設定の保存先は、本物では <code>config.yaml</code>、デモではこのブラウザの中（localStorage）です。</li>
+          <li>カスタム画像はデモではブラウザ内にだけ保持され、ファイルパスとしては保存されません。</li>
+        </ul>
+      </section>
+
+      <section class="demo-section">
+        <h2>インストール版</h2>
+        <p>常駐版（デスクトップアプリ）は <a class="demo-link" href="https://github.com/kako-jun/clip-pop-medroa">GitHub リポジトリ</a> から入手できます。</p>
+      </section>
+    </section>
+
+    <main class="settings demo-panel">
+      <header>
+        <div class="title">Clip Pop Medroa</div>
+        <span class="pill demo-pill" role="status">ブラウザ版デモ</span>
+      </header>
+      <div class="settings-body">
+        <p id="all-off-note" class="callout hidden" role="alert">
+          いまの設定では通知がまったく出ません（気づかせ方がすべてオフ、または通知するときがすべてオフ）。気づかせ方と通知するときを、それぞれ1つ以上オンにしてください。
+        </p>
+
+        <div class="settings-tabs" role="tablist" aria-label="設定の分類">
+          <button type="button" class="settings-tab" role="tab" id="tab-methods" data-tab-target="panel-methods" aria-controls="panel-methods" aria-selected="true">気づかせ方</button>
+          <button type="button" class="settings-tab" role="tab" id="tab-events" data-tab-target="panel-events" aria-controls="panel-events" aria-selected="false" tabindex="-1">通知するとき</button>
+          <button type="button" class="settings-tab" role="tab" id="tab-toast" data-tab-target="panel-toast" aria-controls="panel-toast" aria-selected="false" tabindex="-1">トースト</button>
+          <button type="button" class="settings-tab" role="tab" id="tab-flash" data-tab-target="panel-flash" aria-controls="panel-flash" aria-selected="false" tabindex="-1">フラッシュ</button>
+        </div>
+
+        <section class="section tab-panel" id="panel-methods" role="tabpanel" aria-labelledby="tab-methods">
+          <label class="row">
+            <span class="row-label">トースト（隅のポップアップ）</span>
+            <input id="toast" class="switch" type="checkbox" role="switch" checked />
+          </label>
+          <label class="row">
+            <span class="row-label">右辺の帯フラッシュ</span>
+            <input id="edge-band" class="switch" type="checkbox" role="switch" checked />
+          </label>
+          <label class="row">
+            <span class="row-label">全画面フラッシュ</span>
+            <input id="screen-flash" class="switch" type="checkbox" role="switch" />
+          </label>
+        </section>
+
+        <section class="section tab-panel" id="panel-events" role="tabpanel" aria-labelledby="tab-events" hidden>
+          <label class="row">
+            <span class="row-label">コピーしたとき（赤）</span>
+            <input id="notify-copy" class="switch" type="checkbox" role="switch" checked />
+          </label>
+          <label class="row">
+            <span class="row-label">空になったとき（青）</span>
+            <input id="notify-clear" class="switch" type="checkbox" role="switch" checked />
+          </label>
+        </section>
+
+        <section class="section tab-panel" id="panel-toast" role="tabpanel" aria-labelledby="tab-toast" hidden>
+          <div class="row">
+            <span class="row-label">テーマ</span>
+            <div class="segmented" id="theme-choices" role="radiogroup">
+              <label><input type="radio" name="theme" value="dark" checked /><span>ダーク</span></label>
+              <label><input type="radio" name="theme" value="light" /><span>ライト</span></label>
+              <label><input type="radio" name="theme" value="custom" /><span>カスタム画像</span></label>
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="corner-select">表示位置</label>
+            <select id="corner-select" class="select">
+              <option value="bottom_right" selected>右下</option>
+              <option value="bottom_left">左下</option>
+              <option value="top_right">右上</option>
+              <option value="top_left">左上</option>
+            </select>
+          </div>
+          <div class="row">
+            <label class="row-label" for="display-seconds">表示時間（秒）</label>
+            <div class="row-control">
+              <input id="display-seconds" class="slider" type="range" min="1" max="60" step="1" value="3" /><span class="range-value"><span id="seconds-preview">3</span>s</span>
+            </div>
+          </div>
+          <label class="row">
+            <span class="row-label">コピーした文字列を表示</span>
+            <input id="show-preview" class="switch" type="checkbox" role="switch" />
+          </label>
+          <div class="row">
+            <label class="row-label" for="preview-chars">表示文字数</label>
+            <div class="row-control">
+              <input id="preview-chars" class="slider" type="range" min="1" max="200" step="1" value="40" disabled /><span class="range-value"><span id="preview-chars-value">40</span></span>
+            </div>
+          </div>
+          <div class="row row-stack">
+            <span class="row-label">カスタム画像</span>
+            <div class="custom-image-grid">
+              <div class="custom-image-picker">
+                <button id="pick-copy" type="button">
+                  <span class="icon" data-icon="copy" aria-hidden="true"></span>
+                  <span>コピー時の画像</span>
+                </button>
+                <span id="copy-path" class="path"></span>
+              </div>
+              <div class="custom-image-picker">
+                <button id="pick-clear" type="button">
+                  <span class="icon" data-icon="clear" aria-hidden="true"></span>
+                  <span>消去時の画像</span>
+                </button>
+                <span id="clear-path" class="path"></span>
+              </div>
+            </div>
+            <input id="pick-file" type="file" accept="image/png,image/webp,image/gif" hidden />
+          </div>
+        </section>
+
+        <section class="section tab-panel" id="panel-flash" role="tabpanel" aria-labelledby="tab-flash" hidden>
+          <div class="row">
+            <label class="row-label" for="flash-ms">フラッシュの長さ</label>
+            <div class="row-control">
+              <input id="flash-ms" class="slider" type="range" min="150" max="1500" step="50" value="400" /><span class="range-value"><span id="flash-ms-value">400</span>ms</span>
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="band-width">帯の幅</label>
+            <div class="row-control">
+              <input id="band-width" class="slider" type="range" min="8" max="400" step="4" value="48" /><span class="range-value"><span id="band-width-value">48</span>px</span>
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="band-opacity">帯の濃さ</label>
+            <div class="row-control">
+              <input id="band-opacity" class="slider" type="range" min="5" max="80" step="5" value="35" />
+              <span class="range-value"><span id="band-opacity-value">35</span>%</span>
+            </div>
+          </div>
+          <div class="row">
+            <label class="row-label" for="screen-opacity">画面の濃さ</label>
+            <div class="row-control">
+              <input id="screen-opacity" class="slider" type="range" min="5" max="50" step="5" value="25" />
+              <span class="range-value"><span id="screen-opacity-value">25</span>%</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section preview-section">
+          <h2 class="section-title">プレビュー</h2>
+          <div id="preview" class="notification preview corner-bottom-right dark">
+            <div class="notification-surface">
+              <div class="notification-content">
+                <div class="icon" data-icon="copy" aria-hidden="true"></div>
+                <div class="message">コピーしました！</div>
+                <img class="custom-image hidden" alt="" />
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-try">
+            <div class="demo-try-buttons">
+              <button id="try-copy" type="button" class="demo-try-button">コピーを試す</button>
+              <button id="try-clear" type="button" class="demo-try-button">空にするを試す</button>
+            </div>
+            <p class="note">デモ用のボタンです。本物ではクリップボードの変化で自動的に光ります。下の枠が画面のつもりで、設定どおりにトースト／帯／全画面フラッシュが出ます。</p>
+          </div>
+
+          <div id="demo-stage" class="demo-stage" aria-hidden="true">
+            <div id="demo-screen-flash" class="demo-screen-flash"></div>
+            <div id="demo-band" class="demo-band"></div>
+            <div id="demo-toast" class="notification hidden corner-bottom-right dark">
+              <div class="notification-surface">
+                <div class="notification-content">
+                  <div id="demo-toast-icon" class="icon" data-icon="copy"></div>
+                  <div class="message-block">
+                    <div id="demo-toast-message" class="message">コピーしました！</div>
+                    <div id="demo-toast-preview" class="preview-text hidden"></div>
+                  </div>
+                  <img id="demo-toast-image" class="custom-image hidden" alt="" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="note">変更はすぐ反映されます。デモではこのブラウザに保存されます（本物は config.yaml に保存されます）。</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+<script src="medroa-core.js"></script>
+<script src="shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
