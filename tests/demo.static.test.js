@@ -441,11 +441,31 @@ test("A-3 (T-13/T-14): demo configureToast の classList 操作列が src config
   const srcOps = classOps(extractFunction(mainJs, "configureVisual"));
   const demoOps = classOps(extractFunction(demoAppJs, "configureToast"));
   assert.deepEqual(demoOps, srcOps, "classList 操作列が src と同型");
-  // 並びの要点を明示する: テーマ付け替えの直後に remove("copy","clear") → add(kind)
+  // 並びの要点を明示する: テーマ付け替えの直後に remove("copy","clear")、
+  // その後は M-1 の新順序で 除去 → updateCorner → (早期 return を挟み)
+  // N-1 ガード付きで add(kind) となる。head の操作列 (updateCorner まで)
+  // では kind 除去が最後であり、add(kind) は head には現れない。
   const kindRemove = demoOps.indexOf('remove("copy", "clear")');
   assert.ok(kindRemove > 0, 'remove("copy", "clear") がある');
   assert.match(demoOps[kindRemove - 1], /^add\(/, "kind 除去はテーマ add の直後");
-  assert.match(demoOps[kindRemove + 1], /^add\(kind\)$/, "kind 除去の直後は add(kind)");
+  assert.equal(kindRemove, demoOps.length - 1, "head の操作列では kind 除去が最後 (付与は updateCorner の後)");
+  const orderOf = (body) => ({
+    removeAt: body.indexOf('classList.remove("copy", "clear")'),
+    cornerAt: body.indexOf("updateCorner("),
+    returnAt: body.indexOf("return false"),
+    guardAt: body.indexOf('kind === "copy"'),
+    addAt: body.indexOf("classList.add(kind)"),
+  });
+  for (const [label, body] of [
+    ["src configureVisual", extractFunction(mainJs, "configureVisual")],
+    ["demo configureToast", extractFunction(demoAppJs, "configureToast")],
+  ]) {
+    const o = orderOf(body);
+    assert.ok(o.removeAt !== -1 && o.cornerAt !== -1 && o.returnAt !== -1 && o.guardAt !== -1 && o.addAt !== -1, `${label}: 順序判定の材料が揃う`);
+    assert.ok(o.removeAt < o.cornerAt, `${label}: kind 除去 → updateCorner の順`);
+    assert.ok(o.cornerAt < o.returnAt, `${label}: updateCorner の後に早期 return (描画しない経路) がある`);
+    assert.ok(o.returnAt < o.guardAt && o.guardAt < o.addAt, `${label}: 早期 return の後、copy/clear ガードを経て add(kind)`);
+  }
   // T-14: デモのプレビュー呼び出しは src と同じく "copy" 固定
   const previewCalls = [...demoAppJs.matchAll(/configureToast\(previewNode, [^)]*\)/g)].map(
     (m) => m[0]
