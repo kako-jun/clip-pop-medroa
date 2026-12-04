@@ -338,6 +338,7 @@ test("R-7b/Q-(b): #all-off-note は .settings-body の直接の子で tablist �
 });
 
 // ---------- S-1 / S-2 ----------
+// T-12 (デモ CSS の同一性) は新規テストを設けず、この S-1/S-2 が担う。
 test("S-1/S-2: demo/settings.css は先頭3行コメントを除き src/styles.css とバイト同一で .demo- セレクタを含まない", () => {
   const lines = demoSettingsCss.split("\n");
   assert.ok(lines[0].startsWith("/* コピー:"), "1行目はコピー注記コメントで始まる");

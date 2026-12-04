@@ -304,6 +304,8 @@ test("DESIGN.md の数値・記述が styles.css / index.html の実値と一致
   assert.equal(classListOf(preview.attrs).includes("tab-panel"), false);
   // T-16: 通知色の位置づけ (色の主役はトースト / 帯・全画面は補助 /
   // ハンドルは無色) が DESIGN.md の記述と実装で矛盾しない。
+  // T-16 は独立したテストではなく、この既存 DESIGN 整合テスト内の
+  // アサート追加として置かれている (観点番号の所在メモ)。
   assert.match(designMd, /色の主役は右下のトースト/, "色の主役はトースト");
   assert.match(designMd, /視認性の補助/, "帯・全画面は視認性の補助");
   assert.match(designMd, /色の主役ではない/, "帯・全画面は色の主役ではない");
