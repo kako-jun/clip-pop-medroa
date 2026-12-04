@@ -42,6 +42,9 @@ jobs:
       - name: cargo check
         run: cargo check --all-targets
 
+      - name: cargo test
+        run: cargo test
+
   frontend-lint:
     runs-on: ubuntu-latest
     steps:
@@ -57,3 +60,6 @@ jobs:
 
       - name: Prettier check
         run: npx prettier --check "src/**/*.{js,html,css,json}"
+
+      - name: Frontend tests
+        run: npm test
