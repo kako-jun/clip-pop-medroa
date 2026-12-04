@@ -303,6 +303,13 @@
       </div>
     </section>
 
+    <!-- Public web page only (hidden in the Tauri window, see footer-meta.js) -->
+    <footer id="footer-meta" class="footer-meta" hidden>
+      <span id="visit-counter" hidden><span id="visit-count"></span> views</span>
+      <span id="build-version"></span>
+    </footer>
+
     <script src="main.js" type="module"></script>
+    <script src="footer-meta.js" type="module"></script>
   </body>
 </html>

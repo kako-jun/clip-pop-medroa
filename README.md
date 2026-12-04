@@ -22,6 +22,7 @@ Clip Pop Medroaは[Tauri](https://tauri.app/)で構築された軽量な常時�
 
 ```
 config.example.yaml    # 設定値のサンプル
+scripts/build-date.mjs # 公開サイト用のビルド日(JST)を frontend/build-date.json に生成
 frontend/              # トースト+設定用のフロントエンド、overlay.* は帯/全画面フラッシュ窓のページ
 src-tauri/
   ├─ src/main.rs       # Tauriブートストラップ+コマンド（設定、ロケール、クリップボードポーリング）
