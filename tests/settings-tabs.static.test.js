@@ -252,12 +252,17 @@ test("src/main.js の console.* 呼出は既存の許容リスト以外に無い
   assert.deepEqual(offenders, [], `許容リスト以外の console.* 呼出: ${offenders}`);
 });
 
-test("setFormFromConfig はタブ状態を操作しない（再オープン経路の検出範囲の担保）", () => {
+test("setFormFromConfig は主要なタブ操作トークンを含まない（静的ガード）", () => {
   // The DOM-stub reopen test (settings-tabs.dom.test.js) injects a recorder
   // stub for setFormFromConfig instead of evaluating the real body, so tab
   // manipulation creeping into setFormFromConfig would go undetected there.
-  // This static guard is the counterpart: if the real body ever touches tab
-  // state, this test fails instead.
+  // This static guard is the counterpart: it checks that the real body
+  // contains none of the major tab-manipulation tokens — both the tab-button
+  // side (initSettingsTabs / settings-tab / aria-selected / tab-target /
+  // selectTab) and the panel side (tab-panel / tabTarget / tabIndex, which
+  // the real selectTab uses to toggle panel visibility). It does NOT prove
+  // the absence of every possible tab-state manipulation; it only fails when
+  // one of these known tokens appears.
   const body = extractFunction(mainJs, "setFormFromConfig");
   for (const token of [
     "initSettingsTabs",
@@ -265,6 +270,9 @@ test("setFormFromConfig はタブ状態を操作しない（再オープン経�
     "aria-selected",
     "tab-target",
     "selectTab",
+    "tab-panel",
+    "tabTarget",
+    "tabIndex",
   ]) {
     assert.equal(body.includes(token), false, `setFormFromConfig が ${token} を含まない`);
   }
