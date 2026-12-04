@@ -259,10 +259,14 @@ test("setFormFromConfig は主要なタブ操作トークンを含まない（�
   // This static guard is the counterpart: it checks that the real body
   // contains none of the major tab-manipulation tokens — both the tab-button
   // side (initSettingsTabs / settings-tab / aria-selected / tab-target /
-  // selectTab) and the panel side (tab-panel / tabTarget / tabIndex, which
-  // the real selectTab uses to toggle panel visibility). It does NOT prove
-  // the absence of every possible tab-state manipulation; it only fails when
-  // one of these known tokens appears.
+  // selectTab) and the panel side. Of the panel-side tokens, tabTarget and
+  // tabIndex are ones the real selectTab actually uses (it finds each panel
+  // via getElementById(other.dataset.tabTarget) and applies a roving
+  // tabindex via tabIndex), while tab-panel does not appear in main.js at
+  // all: it is the panels' class in index.html, included because it is the
+  // selector panel-side manipulation would most naturally be written with.
+  // It does NOT prove the absence of every possible tab-state manipulation;
+  // it only fails when one of these known tokens appears.
   const body = extractFunction(mainJs, "setFormFromConfig");
   for (const token of [
     "initSettingsTabs",

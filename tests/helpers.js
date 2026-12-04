@@ -209,6 +209,11 @@ export function extractCallStatement(source, marker) {
 
 // Extract a top-level `const NAME = ...` declaration (object / array
 // literal) up to its closing bracket (and the terminating `;` when present).
+// Contract: the target must be a const assigned a plain object/array
+// literal — the forward scan for the opening bracket does not interpret
+// strings or comments, so any other initializer can extract the wrong
+// slice or fail with an explicit error. All current callers satisfy this
+// (DEFAULTS / SLIDERS / PERCENT_SLIDERS are plain literals).
 export function extractConst(source, name) {
   const start = source.indexOf(`const ${name} =`);
   if (start === -1) throw new Error(`const ${name} not found`);
@@ -270,7 +275,8 @@ export function loadMainFunctions(
 //   radios, switches, sliders, corner select, path labels, preview), so
 //   evaluating it for real would need the whole settings form stubbed;
 //   toggleMenu only opens/closes the menu and is unrelated to the tabs.
-//   A static guard test covers setFormFromConfig gaining tab manipulation.
+//   A static guard test checks that setFormFromConfig contains none of
+//   the major tab-manipulation tokens.
 export function loadSettingsButtons(doc, { state, settingsPanel, windowStub = {} } = {}) {
   const openSettingsBtn = doc.register(
     new StubElement("button", { id: "open-settings", class: "menu-item" })
