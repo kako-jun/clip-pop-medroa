@@ -120,7 +120,7 @@ test("C-4(静的): shell.js は .settings-tab[data-tab-target] を対象に aria
   assert.ok(demoShellJs.includes("preventDefault()"));
 });
 
-// ---------- R-1: tab structure mirrors src ----------
+// ---------- R-1: tab structure mirrors frontend ----------
 test("R-1: demo のタブ構造 (4タブ/4パネル, target・aria の 1対1) が frontend と一致する", () => {
   const tabs = demoTabTags();
   const panels = demoPanelTags();
