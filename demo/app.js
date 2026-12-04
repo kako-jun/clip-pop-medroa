@@ -100,8 +100,10 @@
     nodes.image.classList.add("hidden");
     nodes.icon.classList.remove("hidden");
     nodes.message.classList.remove("hidden");
-    nodes.icon.setAttribute("data-icon", kind);
-    nodes.message.textContent = MESSAGES[kind];
+    // 未知の kind は src の setIconKind と同じく "copy" にフォールバックする
+    const safeKind = kind === "copy" || kind === "clear" ? kind : "copy";
+    nodes.icon.setAttribute("data-icon", safeKind);
+    nodes.message.textContent = MESSAGES[safeKind];
     return true;
   }
 
