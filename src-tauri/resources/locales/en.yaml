@@ -29,7 +29,7 @@ notifyCopyLabel: When copied (red)
 notifyClearLabel: When cleared (blue)
 sectionToast: Toast
 showPreviewLabel: Show copied text
-previewCharsLabel: Preview length
+previewCharsLabel: Preview length (chars)
 sectionFlash: Flash
 flashMsLabel: Flash length
 bandWidthLabel: Band width
