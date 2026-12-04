@@ -1,7 +1,7 @@
 // Shared helpers for the settings-tabs tests (Issue #8).
 // Node standard library only: static source inspection plus a minimal DOM
 // stub that can evaluate initSettingsTabs / updateAllOffNote extracted from
-// src/main.js (main.js itself is a Tauri module and cannot be imported here).
+// frontend/main.js (main.js itself is a Tauri module and cannot be imported here).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -12,9 +12,9 @@ export function readRepoFile(rel) {
   return readFileSync(path.join(repoRoot, rel), "utf8");
 }
 
-export const html = readRepoFile("src/index.html");
-export const mainJs = readRepoFile("src/main.js");
-export const css = readRepoFile("src/styles.css");
+export const html = readRepoFile("frontend/index.html");
+export const mainJs = readRepoFile("frontend/main.js");
+export const css = readRepoFile("frontend/styles.css");
 export const designMd = readRepoFile("DESIGN.md");
 export const demoHtml = readRepoFile("demo/index.html");
 export const demoShellJs = readRepoFile("demo/shell.js");
@@ -22,9 +22,9 @@ export const demoShellCss = readRepoFile("demo/shell.css");
 export const demoAppJs = readRepoFile("demo/app.js");
 export const demoAppCss = readRepoFile("demo/app.css");
 export const demoSettingsCss = readRepoFile("demo/settings.css");
-export const overlayJs = readRepoFile("src/overlay.js");
+export const overlayJs = readRepoFile("frontend/overlay.js");
 
-// Parse the COLORS table from src/overlay.js (the canonical event colours:
+// Parse the COLORS table from frontend/overlay.js (the canonical event colours:
 // copy = red, clear = blue, RGB only — no alpha). Shared by demo-core M-8
 // and the toast colour-coding tests so the parsing regex lives in one place.
 export function overlayColors() {
@@ -122,11 +122,11 @@ export function parseFlatYaml(text) {
   return map;
 }
 
-// ---------- extract a top-level function from src/main.js ----------
+// ---------- extract a top-level function from frontend/main.js ----------
 
 export function extractFunction(source, name) {
   let start = source.indexOf(`function ${name}(`);
-  if (start === -1) throw new Error(`function ${name} not found in src/main.js`);
+  if (start === -1) throw new Error(`function ${name} not found in frontend/main.js`);
   // Keep the `async ` prefix when present: openSettings / closeSettings are
   // async, and dropping it would leave their `await`s in a sync function.
   if (source.slice(start - 6, start) === "async ") start -= 6;
@@ -286,7 +286,7 @@ export function loadMainFunctions(
 }
 
 // Register stub open-settings / close-settings buttons on `doc` and wire
-// them with the REAL addEventListener statements extracted from src/main.js,
+// them with the REAL addEventListener statements extracted from frontend/main.js,
 // so tests can drive the actual reopen path (not just direct calls to
 // openSettings / closeSettings). The handler dependencies are evaluated for
 // real (DEFAULTS / SLIDERS / PERCENT_SLIDERS / cloneConfig / normalizeConfig
@@ -374,7 +374,7 @@ export class StubElement {
     this.focusCount = 0;
     this.checked = false;
     // demo/shell.js toggles panels via the `hidden` property (demo panels use
-    // the hidden attribute, not the .hidden class src panels use).
+    // the hidden attribute, not the .hidden class frontend panels use).
     this.hidden = Object.prototype.hasOwnProperty.call(attrs, "hidden");
     this.tabIndex = attrs.tabindex !== undefined ? Number(attrs.tabindex) : 0;
     const self = this;
@@ -398,7 +398,7 @@ export class StubElement {
     }
   }
 
-  // configureVisual (src/main.js) probes element.querySelector(".icon") etc.
+  // configureVisual (frontend/main.js) probes element.querySelector(".icon") etc.
   // and falls back to the module-level nodes when it finds nothing, so the
   // stub answers null (no descendants) instead of being undefined.
   querySelector() {
@@ -491,7 +491,7 @@ export function buildDemoTabDom({ tabSpecs, panelSpecs } = {}) {
 }
 
 // Evaluate demo/shell.js (a classic IIFE script, not a module) against a stub
-// document, the same way loadMainFunctions evaluates extracted src functions:
+// document, the same way loadMainFunctions evaluates extracted frontend functions:
 // the script only closes over `document`, which is injected here.
 export function loadShellJs(doc) {
   const factory = new Function("document", demoShellJs);

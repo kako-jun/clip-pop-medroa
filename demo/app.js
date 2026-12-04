@@ -1,5 +1,5 @@
 /* clip-pop-medroa ブラウザ版デモ固有の結線。
- * 設定フォームの結線は本物の src/main.js（wireSettings / setFormFromConfig /
+ * 設定フォームの結線は本物の frontend/main.js（wireSettings / setFormFromConfig /
  * updateAllOffNote / configureVisual 相当）を踏襲するが、保存先は Tauri の
  * config.yaml ではなく localStorage、発火源はクリップボード監視ではなく
  * 「コピーを試す／空にするを試す」ボタン（疑似イベント）。
@@ -52,7 +52,7 @@
     notify_on_clear: $("notify-clear"),
     show_preview: $("show-preview"),
   };
-  // [config key, input id, value label id]（src/main.js と同じ組）
+  // [config key, input id, value label id]（frontend/main.js と同じ組）
   const SLIDERS = [
     ["preview_chars", "preview-chars", "preview-chars-value"],
     ["flash_ms", "flash-ms", "flash-ms-value"],
@@ -73,7 +73,7 @@
     element.classList.add(`corner-${corner.replace("_", "-")}`);
   }
 
-  // src/main.js の configureVisual 相当（kind のトースト見た目を config に合わせる）。
+  // frontend/main.js の configureVisual 相当（kind のトースト見た目を config に合わせる）。
   // カスタム画像が無い custom テーマでは何も出さない（本物と同じく false を返す）。
   function configureToast(node, kind, nodes) {
     node.classList.remove("dark", "light", "custom");
@@ -100,7 +100,7 @@
     nodes.image.classList.add("hidden");
     nodes.icon.classList.remove("hidden");
     nodes.message.classList.remove("hidden");
-    // 未知の kind は src の setIconKind と同じく "copy" にフォールバックする
+    // 未知の kind は frontend の setIconKind と同じく "copy" にフォールバックする
     const safeKind = kind === "copy" || kind === "clear" ? kind : "copy";
     nodes.icon.setAttribute("data-icon", safeKind);
     nodes.message.textContent = MESSAGES[safeKind];
@@ -143,7 +143,7 @@
     }, 400);
   }
 
-  // ---------- フォームへ反映（src/main.js の setFormFromConfig 相当） ----------
+  // ---------- フォームへ反映（frontend/main.js の setFormFromConfig 相当） ----------
   function setFormFromConfig() {
     for (const input of document.querySelectorAll("input[name='theme']")) {
       input.checked = input.value === config.theme;
@@ -165,7 +165,7 @@
     updatePreview();
   }
 
-  // ---------- フォームの結線（src/main.js の wireSettings 相当） ----------
+  // ---------- フォームの結線（frontend/main.js の wireSettings 相当） ----------
   for (const [key, input] of Object.entries(SWITCHES)) {
     input.addEventListener("change", () => {
       config[key] = input.checked;
@@ -260,13 +260,13 @@
   });
 
   // 要素ごとに進行中のフラッシュを覚え、再発火時は前のものを打ち切る
-  // （src/overlay.js の current.cancel() と同じ。再発火でアニメーションが重ならない）。
-  // 終了した Animation を onfinish で掃除しないのは意図的: src/overlay.js も
-  // current を消さないので、それと揃えている（掃除すると src と挙動がずれる）。
+  // （frontend/overlay.js の current.cancel() と同じ。再発火でアニメーションが重ならない）。
+  // 終了した Animation を onfinish で掃除しないのは意図的: frontend/overlay.js も
+  // current を消さないので、それと揃えている（掃除すると frontend と挙動がずれる）。
   // Map のキーは band / screen の固定2要素だけなので、増え続けることもない。
   const flashAnimations = new Map();
   function flash(el, opacity) {
-    // src/overlay.js と同じ: 30% 地点がピークの 1 回だけ（連続点滅はしない）
+    // frontend/overlay.js と同じ: 30% 地点がピークの 1 回だけ（連続点滅はしない）
     const current = flashAnimations.get(el);
     if (current) current.cancel();
     flashAnimations.set(

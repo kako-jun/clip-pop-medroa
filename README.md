@@ -22,7 +22,7 @@ Clip Pop Medroaは[Tauri](https://tauri.app/)で構築された軽量な常時�
 
 ```
 config.example.yaml    # 設定値のサンプル
-src/                   # トースト+設定用のフロントエンド、overlay.* は帯/全画面フラッシュ窓のページ
+frontend/              # トースト+設定用のフロントエンド、overlay.* は帯/全画面フラッシュ窓のページ
 src-tauri/
   ├─ src/main.rs       # Tauriブートストラップ+コマンド（設定、ロケール、クリップボードポーリング）
   ├─ resources/locales # バイナリに同梱されるen/ja辞書
@@ -37,7 +37,7 @@ src-tauri/
    cd src-tauri
    cargo tauri dev
    ```
-   フロントエンドはプレーンHTML/CSS/JS（バンドラーなし）のため、devサーバーは単に`../src`を読み込みます
+   フロントエンドはプレーンHTML/CSS/JS（バンドラーなし）のため、devサーバーは単に`../frontend`を読み込みます
 3. デフォルトを上書きしたい場合は、OS固有のディレクトリに`config.yaml`を配置。同梱の`config.example.yaml`が参考になります
 
 ## 開発の自動化

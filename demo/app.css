@@ -2,7 +2,7 @@
  * medroa 固有配色： rgba(18,18,24,0.88) の設定パネル、アクセント #0a84ff、
  * フラッシュ色は赤 rgb(255,59,48)=コピー／青 rgb(10,132,255)=クリア）。
  * 共通シェル（shell.css）が参照する CSS 変数の実値もここで定義する。
- * 設定パネルの中身の見た目は settings.css（src/styles.css のコピー）が担当し、
+ * 設定パネルの中身の見た目は settings.css（frontend/styles.css のコピー）が担当し、
  * ここにはデモへの埋め込みに必要な上書きと、デモ専用の試し打ち枠だけを書く。 */
 :root {
   --demo-accent: #4da3ff; /* #0a84ff を暗い背景で読めるよう少し明るくした案内用 */
@@ -13,7 +13,7 @@
 }
 
 body {
-  /* settings.css のコピー元（src/styles.css）は Tauri 窓前提で
+  /* settings.css のコピー元（frontend/styles.css）は Tauri 窓前提で
    * width/height: 100vw/100vh・overflow: hidden なので、通常のページに戻す。 */
   width: auto;
   height: auto;

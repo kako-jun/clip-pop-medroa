@@ -1,8 +1,8 @@
 /* clip-pop-medroa デモ共有コア（kr-core.js と同じ命名規則: アプリ固有の純粋ロジック）。
  * DOM にも Tauri にも触れない純粋な部分だけを置く。
- * 既定値・範囲は本物の src/main.js の DEFAULTS と README の設定リファレンスが正本。
+ * 既定値・範囲は本物の frontend/main.js の DEFAULTS と README の設定リファレンスが正本。
  * 色は DESIGN.md の規定: 赤 rgb(255,59,48) = コピー、青 rgb(10,132,255) = クリア。
- * 本物では帯／全画面フラッシュは src/overlay.js（Rust 側から呼ばれる）が担当するが、
+ * 本物では帯／全画面フラッシュは frontend/overlay.js（Rust 側から呼ばれる）が担当するが、
  * デモには Rust 側が無いため、その色・タイミングの知識もここに集約する。 */
 (function (root, factory) {
   const api = factory();
@@ -11,7 +11,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // src/main.js の DEFAULTS と一致させること。
+  // frontend/main.js の DEFAULTS と一致させること。
   const DEFAULTS = {
     theme: "dark",
     display_time: 3,
@@ -52,8 +52,8 @@
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-  /** 欠けたキー・範囲外の値を既定値と範囲で丸める（src/main.js の normalizeConfig 相当）。
-   * 意図的な差異: src 側はスライダー値を Number() 化するだけでクランプしないが、
+  /** 欠けたキー・範囲外の値を既定値と範囲で丸める（frontend/main.js の normalizeConfig 相当）。
+   * 意図的な差異: frontend 側はスライダー値を Number() 化するだけでクランプしないが、
    * デモ側は保存済み設定（localStorage）への防御として RANGES でクランプする
    * （スライダー操作では範囲外の値にはならないため、通常この防御は効かない）。 */
   function normalizeConfig(config) {
@@ -88,14 +88,14 @@
     return noMethod || noEvent;
   }
 
-  /** src/main.js の truncatePreview と同じ: 空白を畳んで先頭 limit 文字＋「…」。 */
+  /** frontend/main.js の truncatePreview と同じ: 空白を畳んで先頭 limit 文字＋「…」。 */
   function truncatePreview(text, limit) {
     const flat = String(text).replace(/\s+/g, " ").trim();
     const chars = Array.from(flat);
     return chars.length > limit ? chars.slice(0, limit).join("") + "…" : flat;
   }
 
-  // src/overlay.js の COLORS と同じ（"r, g, b" 形式）。
+  // frontend/overlay.js の COLORS と同じ（"r, g, b" 形式）。
   const FLASH_COLORS = { copy: "255, 59, 48", clear: "10, 132, 255" };
 
   /** フラッシュ 1 回分のキーフレーム（overlay.js と同じ: 30% 地点がピークの 1 回だけ）。 */

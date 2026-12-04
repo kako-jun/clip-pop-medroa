@@ -12,7 +12,7 @@ Clip Pop MedroaはTauri v2で構築された軽量なクリップボード通知
   - `src/main.rs` - コアロジック: クリップボードポーリング、設定管理、ロケール読み込み
   - `arboard`でクロスプラットフォームのクリップボードアクセス
   - `serde_yaml`によるYAMLベースの設定
-- **フロントエンド**: プレーンHTML/CSS/JS (`src/`) - バンドラー不要
+- **フロントエンド**: プレーンHTML/CSS/JS (`frontend/`) - バンドラー不要
   - `index.html` - オーバーレイUIの構造
   - `styles.css` - テーマ用スタイル (dark/light/custom)
   - `main.js` - Tauri IPC、クリップボードポーリング、UIロジック、設定画面

@@ -24,22 +24,22 @@ python3 -m http.server 8000
 **共通部分を直したら、keyboardrum 側の demo/ へも同じ変更を移植してください**（逆も同じ）。
 
 - `shell.css` — ページ全体の骨格（案内セクション＋設定パネルを縦に置くレイアウト、パネルの枠、タブのシェル体裁）。アプリ固有の色は CSS 変数（`--demo-accent` 等）経由で受け取り、色の実値は書いていません。**keyboardrum の demo/ とバイト単位で同一です。**
-- `shell.js` — ARIA タブ切り替えの共通実装（`role=tablist/tab/tabpanel`、`data-tab-target`、非選択パネルへの `hidden` 属性、矢印キー移動）。本アプリの設定画面（`src/main.js` の `initSettingsTabs`）のタブ挙動と一致させています。**keyboardrum の demo/ とバイト単位で同一です。**なお、ファイル冒頭のコメントに出てくる `frontend/app-settings.js` は共通元である keyboardrum 側のファイル名で、バイト同一を保つためそのまま残しています。本アプリ側の対応する実装は `src/main.js` の `initSettingsTabs` です。
+- `shell.js` — ARIA タブ切り替えの共通実装（`role=tablist/tab/tabpanel`、`data-tab-target`、非選択パネルへの `hidden` 属性、矢印キー移動）。本アプリの設定画面（`frontend/main.js` の `initSettingsTabs`）のタブ挙動と一致させています。**keyboardrum の demo/ とバイト単位で同一です。**なお、ファイル冒頭のコメントに出てくる `frontend/app-settings.js` は共通元である keyboardrum 側のファイル名で、バイト同一を保つためそのまま残しています。本アプリ側の対応する実装は `frontend/main.js` の `initSettingsTabs` です。
 - `index.html` の骨格構造（案内セクション → 設定パネルという並びと共通クラス名）。文案と設定項目の中身はアプリ固有です。
 
 ### 固有部分（clip-pop-medroa 専用）
 
 - `app.css` — ガラス質の半透明ダークテーマ（DESIGN.md の medroa 固有配色）と、共通シェル用 CSS 変数の実値。設定画面の埋め込みに必要な調整も、コピー元の `settings.css` を書き換えず、ここでの上書きで行います。デモ専用の「画面のつもりの枠」（試し打ちステージ）の体裁もここです。
-- `index.html` の文案・設定項目の中身 — 構造は `src/index.html` の設定画面を踏襲（本文先頭の全オフ警告 `#all-off-note`、タブ「気づかせ方」「通知するとき」「トースト」「フラッシュ」、末尾に常時表示のプレビュー）。ラベル・部品の種類・範囲・既定値はすべて `src/index.html` / `src/main.js` の `DEFAULTS` / `src-tauri/resources/locales/ja.yaml` から取っています。
-- `app.js` — デモ固有の結線。設定フォームの結線は `src/main.js` の `wireSettings` / `setFormFromConfig` / `updateAllOffNote` / `configureVisual` 相当を踏襲しますが、保存先と発火源が違います（下記「疑似の部分」参照）。タブのセッション内保持（同一セッションで開き直しても最後のタブを保持する、本物の規則）もここで足しています（切り替え自体は `shell.js`）。
-- `settings.css` — **`src/styles.css` のコピー**です（ファイル冒頭のコメントにも明記）。本物の設定画面の見た目をそのまま使うために置いています。
-- `medroa-core.js` — アプリ固有のコア。keyboardrum の `kr-core.js` と同じ命名規則（`<アプリ略称>-core.js`）で、DOM にも Tauri にも触れない純粋な部分（既定値 `DEFAULTS`、正規化、イベント可否、全オフ判定、プレビュー文字列の切り詰め、フラッシュ色とキーフレーム）だけを置きます。keyboardrum には音声があるため `kr-audio.js` がもう1本ありますが、medroa には音が無いので対応ファイルはありません。本物では帯／全画面フラッシュは `src/overlay.js` が担当しますが、デモには Rust 側が無いため、その色・タイミングの知識はここに集約しています。
+- `index.html` の文案・設定項目の中身 — 構造は `frontend/index.html` の設定画面を踏襲（本文先頭の全オフ警告 `#all-off-note`、タブ「気づかせ方」「通知するとき」「トースト」「フラッシュ」、末尾に常時表示のプレビュー）。ラベル・部品の種類・範囲・既定値はすべて `frontend/index.html` / `frontend/main.js` の `DEFAULTS` / `src-tauri/resources/locales/ja.yaml` から取っています。
+- `app.js` — デモ固有の結線。設定フォームの結線は `frontend/main.js` の `wireSettings` / `setFormFromConfig` / `updateAllOffNote` / `configureVisual` 相当を踏襲しますが、保存先と発火源が違います（下記「疑似の部分」参照）。タブのセッション内保持（同一セッションで開き直しても最後のタブを保持する、本物の規則）もここで足しています（切り替え自体は `shell.js`）。
+- `settings.css` — **`frontend/styles.css` のコピー**です（ファイル冒頭のコメントにも明記）。本物の設定画面の見た目をそのまま使うために置いています。
+- `medroa-core.js` — アプリ固有のコア。keyboardrum の `kr-core.js` と同じ命名規則（`<アプリ略称>-core.js`）で、DOM にも Tauri にも触れない純粋な部分（既定値 `DEFAULTS`、正規化、イベント可否、全オフ判定、プレビュー文字列の切り詰め、フラッシュ色とキーフレーム）だけを置きます。keyboardrum には音声があるため `kr-audio.js` がもう1本ありますが、medroa には音が無いので対応ファイルはありません。本物では帯／全画面フラッシュは `frontend/overlay.js` が担当しますが、デモには Rust 側が無いため、その色・タイミングの知識はここに集約しています。
 
 ## 本物と等価な部分／疑似の部分
 
 ### 等価（見た目・操作・判断ロジックは本物と同じ）
 
-- 設定画面の見た目（`settings.css` は `src/styles.css` のコピー）と、4タブの ARIA 構造・矢印キー／Home／End 操作・プレビューの常時表示・全オフ警告の本文先頭表示。
+- 設定画面の見た目（`settings.css` は `frontend/styles.css` のコピー）と、4タブの ARIA 構造・矢印キー／Home／End 操作・プレビューの常時表示・全オフ警告の本文先頭表示。
 - 設定項目のラベル・部品の種類・スライダーの範囲と刻み・既定値（テーマ=ダーク、表示時間=3秒、表示位置=右下、トースト=オン、帯=オン、全画面=オフ、通知する両イベント=オン、文字列表示=オフ、表示文字数=40、フラッシュの長さ=400ms、帯の幅=48px、帯の濃さ=35%、画面の濃さ=25%）。
 - 設定を変えると即プレビューへ反映されること、プレビュー文字数スライダーが「コピーした文字列を表示」オフの間だけ無効になること。
 - イベント色（赤=コピー、青=クリア）は色の主役であるトーストが担い、フラッシュも同じ色を使うこと。フラッシュの動き（設定した長さで 30% 地点がピークの1回だけ。連続点滅なし）、トーストの表示時間とホバー中は消えない挙動、コピー文字列の切り詰め規則。
@@ -51,10 +51,10 @@ python3 -m http.server 8000
 - **保存先**: 本物は OS 標準の設定フォルダの `config.yaml` に400msデバウンスで保存します。デモは同じデバウンスでブラウザの `localStorage`（キー `clip-pop-medroa-demo.config`）に保存します。
 - **カスタム画像**: 本物は OS のファイル選択で絶対パスを保存し、その画像を表示します。デモはブラウザのファイル選択で読み込んでページ内だけで使い、名前だけを表示します（画像もパスも保存されません。再読み込みすると消えます）。
 - **タブ保持の範囲**: 本物は「設定を閉じて開き直しても同一セッション内では最後のタブを保持」します。デモに開閉は無いため、ページを開き直したときに `sessionStorage` から復元することで相当させています（ブラウザを閉じると先頭タブに戻ります）。
-- **正規化のクランプ**: 本物の `src/main.js` の `normalizeConfig` はスライダー値を `Number()` 化するだけでクランプしませんが、デモの `medroa-core.js` は保存済み設定への防御としてスライダー範囲（`RANGES`）でクランプします（意図的な差異。スライダー操作では範囲外の値にはなりません）。
+- **正規化のクランプ**: 本物の `frontend/main.js` の `normalizeConfig` はスライダー値を `Number()` 化するだけでクランプしませんが、デモの `medroa-core.js` は保存済み設定への防御としてスライダー範囲（`RANGES`）でクランプします（意図的な差異。スライダー操作では範囲外の値にはなりません）。
 - **再現していないもの**: クリップボード監視そのもの、OS 通知／常時最前面ウィンドウ、︙メニュー（設定／終了）、複数モニタへの表示、ロケール切り替え（デモは日本語固定）。設定画面ヘッダの閉じるボタンも、デモには閉じる窓が無いため、代わりに「ブラウザ版デモ」のピルを置いています。
 
 ## 追随ルール
 
-- 本体（`src/styles.css` / `src/index.html` / `src/main.js` の設定項目と既定値）を直したら、対応する `demo/` 側（`settings.css` のコピー、`index.html` の設定項目、`medroa-core.js` の `DEFAULTS`）も追随させてください。コピーが古いと、デモだけ見た目や既定値が本物とずれてしまいます。
+- 本体（`frontend/styles.css` / `frontend/index.html` / `frontend/main.js` の設定項目と既定値）を直したら、対応する `demo/` 側（`settings.css` のコピー、`index.html` の設定項目、`medroa-core.js` の `DEFAULTS`）も追随させてください。コピーが古いと、デモだけ見た目や既定値が本物とずれてしまいます。
 - 共通部分（`shell.css` / `shell.js` / `index.html` の骨格）を直したら、keyboardrum 側の `demo/` へも同じ変更を移植してください。

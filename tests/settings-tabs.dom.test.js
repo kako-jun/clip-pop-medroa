@@ -1,6 +1,6 @@
 // Behavioural tests for the settings tabs (Issue #8), run against a minimal
-// DOM stub that mirrors src/index.html and evaluates the real
-// initSettingsTabs / updateAllOffNote code extracted from src/main.js.
+// DOM stub that mirrors frontend/index.html and evaluates the real
+// initSettingsTabs / updateAllOffNote code extracted from frontend/main.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

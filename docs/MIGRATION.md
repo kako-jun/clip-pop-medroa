@@ -6,9 +6,9 @@
 
 ## 取り除いた方法
 1. 旧 Tkinter プロトタイプ一式を Git から削除 (`git rm src/*.py` など) し、履歴上も不要な Python 依存を排除しました。
-2. `npm create tauri-app@latest` 相当の初期化を行い、`src` を Web UI、`src-tauri` を Rust バックエンドとして再構成しました。
+2. `npm create tauri-app@latest` 相当の初期化を行い、`src`（現在は `frontend/` に改名）を Web UI、`src-tauri` を Rust バックエンドとして再構成しました。
 3. 新しい構成に合わせて `package.json`、`Cargo.toml`、`tauri.conf.json` を追加し、Python 関連の依存を持たない形にしました。
-4. クリップボード監視や設定読み込みは Rust 側 (`src-tauri/src/main.rs`) に実装し、UI 表示は `src/index.html` + `src/main.js` + `src/styles.css` で再実装しました。
+4. クリップボード監視や設定読み込みは Rust 側 (`src-tauri/src/main.rs`) に実装し、UI 表示は `frontend/index.html` + `frontend/main.js` + `frontend/styles.css` で再実装しました。
 
 ## これから Python が混入しないようにするには
 - 新機能は Rust (Tauri コマンド) と Web フロントで実装し、`*.py` を追加しない。
