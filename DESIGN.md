@@ -38,12 +38,14 @@ clip-pop-medroa と keyboardrum は兄弟アプリで、**設定画面の骨格�
 - 状態に関する警告は**設定画面の先頭に常時表示**（`rgba(255,59,48,0.18)` 地・赤枠・角丸 10px・0.9rem）。暗黙にしない。例: 通知がすべてオフのとき。
 - 補足は各セクション末尾の 0.85rem・不透明度 0.7 の注記。
 
-## medroa の配色・フラッシュ色
+## medroa の配色・通知色
 
-- 通知の色の意味: **赤 `rgb(255,59,48)` = クリップボードに入った（copy）、青 `rgb(10,132,255)` = 空になった（clear）**。帯・全画面フラッシュで共通。
+- 通知の色の意味: **赤 `rgb(255,59,48)` = クリップボードに入った（copy）、青 `rgb(10,132,255)` = 空になった（clear）**。
+- **色の主役は右下のトースト**。トーストの面自体がイベント色で色付く（dark/light はガラス面にイベント色を重ね、custom はユーザー画像を面とするためイベント色のリングで囲む。下記 §2・§4 参照）。設定プレビューも同じ経路で色付く。
+- 帯・全画面フラッシュは「トーストだけだと分かりにくい」ための**視認性の補助**であり、色の主役ではない。トーストと同じ色を共有する（帯・全画面の色は `src/overlay.js` の `COLORS` が正本）。
 - 帯: 表示先モニタ（規則は docs/platforms.md 参照）の右辺・幅 48px（8〜400）・縦は画面全高・不透明度 0.35（上限 0.8）。全画面: 不透明度 0.25（上限 0.5）。
 - 動き: 約 400ms（150〜1500）で 0 → ピーク（30%地点）→ 0 の 1 回だけ。連続点滅・強い白フラッシュは使わない（光過敏への配慮）。
-- トーストをオフにしたとき、︙メニューへの入口として `rgba(0,0,0,0.35)` の小さなハンドルを隅に残す。
+- トーストをオフにしたとき、︙メニューへの入口として `rgba(0,0,0,0.35)` の小さなハンドルを隅に残す。ハンドルは通知ではないので**無色（中立）**のままにする（handle-only に入るとき kind クラスを外して保証する）。
 
 ## 1. Visual Theme & Atmosphere
 
@@ -60,6 +62,8 @@ No CSS variables — inline styles and raw values.
 | Color                        | Usage                    |
 | ---------------------------- | ------------------------ |
 | `rgba(0,0,0,0.5)`           | Notification surface bg  |
+| `rgba(255,59,48,0.45)` over `rgba(0,0,0,0.5)` | Notification surface bg (copy tint) |
+| `rgba(10,132,255,0.45)` over `rgba(0,0,0,0.5)` | Notification surface bg (clear tint) |
 | `rgba(15,15,15,0.9)`        | Menu bg                  |
 | `rgba(18,18,24,0.88)`       | Settings panel bg        |
 | `#fff`                       | Primary text             |
@@ -74,8 +78,12 @@ No CSS variables — inline styles and raw values.
 | Color                        | Usage                    |
 | ---------------------------- | ------------------------ |
 | `rgba(255,255,255,0.75)`    | Notification surface bg  |
+| `rgba(255,59,48,0.35)` over `rgba(255,255,255,0.75)` | Notification surface bg (copy tint) |
+| `rgba(10,132,255,0.35)` over `rgba(255,255,255,0.75)` | Notification surface bg (clear tint) |
 | `rgba(255,255,255,0.95)`    | Menu bg                  |
 | `#111`                       | Primary text             |
+
+Custom theme: the surface stays transparent (the user's image is the surface); the event colour appears as a 2px ring — `box-shadow: 0 0 0 2px rgba(255,59,48,0.9)` (copy) / `rgba(10,132,255,0.9)` (clear), plus the usual drop shadow.
 
 ## 3. Typography Rules
 
@@ -106,7 +114,7 @@ Unicode symbols: `⧉` (copy), `⌦` (clear), `⚙` (settings), `⏻` (power).
 
 ### Notification Surface
 
-- Background: `rgba(0,0,0,0.5)` (dark) / `rgba(255,255,255,0.75)` (light)
+- Background: `rgba(0,0,0,0.5)` (dark) / `rgba(255,255,255,0.75)` (light), tinted with the event colour (dark: event colour at 0.45 over the base; light: 0.35 over the base). Custom: transparent surface with a 2px event-colour ring (`box-shadow`)
 - Border radius: `12px`
 - Padding: `12px`
 - Backdrop filter: `blur(6px)`
