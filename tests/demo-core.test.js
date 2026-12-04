@@ -4,7 +4,14 @@
 // copies — so a src change that the demo fails to follow turns red here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readRepoFile, mainJs, html as srcHtml, tagsNamed, extractConst } from "./helpers.js";
+import {
+  readRepoFile,
+  mainJs,
+  html as srcHtml,
+  tagsNamed,
+  extractConst,
+  overlayColors,
+} from "./helpers.js";
 
 // demo/medroa-core.js is UMD, but this package is "type": "module", so a
 // plain require()/import of the .js file runs it as ESM where its UMD
@@ -136,11 +143,7 @@ test("M-7: truncatePreview は空白を畳み、ちょうど limit では省略�
 
 // ---------- M-8 ----------
 test("M-8: FLASH_COLORS は src/overlay.js の COLORS 由来で flashKeyframes は毎回新しい配列を返す", () => {
-  const overlay = readRepoFile("src/overlay.js");
-  const colorsBlock = overlay.match(/const COLORS = \{([\s\S]*?)\};/)[1];
-  const derived = Object.fromEntries(
-    [...colorsBlock.matchAll(/(\w+):\s*"([^"]+)"/g)].map((m) => [m[1], m[2]])
-  );
+  const derived = overlayColors();
   assert.deepEqual(core.FLASH_COLORS, derived, "FLASH_COLORS は overlay.js COLORS と一致");
   assert.deepEqual(core.flashKeyframes(0.35), [{ opacity: 0 }, { opacity: 0.35, offset: 0.3 }, { opacity: 0 }]);
   const a = core.flashKeyframes(0.35);
