@@ -445,8 +445,14 @@ function wireSettings() {
 // shown, so the panel no longer stacks every group into one long scroll.
 // The preview below the panels is not a group and stays visible (live demo).
 function initSettingsTabs() {
+  // Guard against double initialization: hydrate() is the only caller today,
+  // but without this flag a second call would register the click/keydown
+  // handlers again, and one ArrowRight would then advance two tabs. Do not
+  // rely on the call site never changing.
+  if (initSettingsTabs.initialized) return;
   const tabs = [...document.querySelectorAll(".settings-tab[data-tab-target]")];
   if (!tabs.length) return;
+  initSettingsTabs.initialized = true;
 
   function selectTab(tab, { focus = false } = {}) {
     for (const other of tabs) {
