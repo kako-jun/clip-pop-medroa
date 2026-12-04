@@ -28,11 +28,11 @@ notifyCopyLabel: When copied (red)
 notifyClearLabel: When cleared (blue)
 sectionToast: Toast
 showPreviewLabel: Show copied text
-previewCharsLabel: Preview length (characters)
+previewCharsLabel: Preview length
 sectionFlash: Flash
 flashMsLabel: Flash length
 bandWidthLabel: Band width
 bandOpacityLabel: Band opacity
-screenOpacityLabel: Full-screen opacity
+screenOpacityLabel: Screen opacity
 allOffNote: "No notification will be shown: every notification method or every event is turned off. Turn at least one method and one event on."
 appliedNotice: Changes are saved to config.yaml and applied immediately.
