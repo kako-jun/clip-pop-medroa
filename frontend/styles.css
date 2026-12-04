@@ -604,6 +604,8 @@ body {
   gap: 12px;
   padding: 8px 16px;
   font-size: 12px;
+  /* The web page canvas is white; :root's #fff would be invisible. #111 at 0.6 = ~#707070, 4.95:1 on white. */
+  color: #111;
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
