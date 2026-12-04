@@ -268,6 +268,11 @@ test("R-6: スイッチ id 対応・テーマ値・表示位置の値と順序�
 // tagsNamed は平坦なタグ一覧しか返さないため、「どの要素の子か」という
 // 配置の検証には祖先チェーン付きの走査が要る。空要素はスタックに積まない。
 const VOID_TAGS = new Set(["meta", "link", "input", "img", "br", "hr"]);
+// 注意: elementEntries は汎用 HTML パーサではない。HTML コメント内や
+// script 文字列内のタグ風文字列、属性値内の ">" は扱えず、閉じタグの
+// 巻き戻しは不正なネストを静かに吸収する。現在の demo/index.html には
+// これらのパターンが無い前提で使う（将来デモ HTML にコメント等を
+// 足すと配置ガードが誤判定し得るので、その際はここを見直すこと）。
 function elementEntries(source) {
   const entries = [];
   const stack = [];

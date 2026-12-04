@@ -255,6 +255,9 @@
 
   // 要素ごとに進行中のフラッシュを覚え、再発火時は前のものを打ち切る
   // （src/overlay.js の current.cancel() と同じ。再発火でアニメーションが重ならない）。
+  // 終了した Animation を onfinish で掃除しないのは意図的: src/overlay.js も
+  // current を消さないので、それと揃えている（掃除すると src と挙動がずれる）。
+  // Map のキーは band / screen の固定2要素だけなので、増え続けることもない。
   const flashAnimations = new Map();
   function flash(el, opacity) {
     // src/overlay.js と同じ: 30% 地点がピークの 1 回だけ（連続点滅はしない）
