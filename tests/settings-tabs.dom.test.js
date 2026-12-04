@@ -519,15 +519,28 @@ test("T-7: configureVisual は copy→clear / clear→copy の双方向で前イ
   assert.equal(el.classList.contains("clear"), false, "clear は残らない");
 });
 
-test("T-11: custom＋画像なしで false を返す場合も kind クラスの付け替えが先に起きる (現行順序の固定)", () => {
+test("T-11: custom＋画像なしで false を返す場合は kind クラスを付けず、事前の kind は除去される (M-1 の新順序の固定)", () => {
   const { configureVisual } = loadConfigureVisual();
   const el = new StubElement("div", { class: "notification dark copy" });
   const img = new StubElement("img", { class: "custom-image" });
   const rendered = configureVisual(el, toastConfig("custom"), "clear", img);
   assert.equal(rendered, false, "画像なし custom は描画しない");
   assert.ok(el.classList.contains("custom"), "テーマ付け替えは起きている");
-  assert.ok(el.classList.contains("clear"), "kind 付け替えは false 返却より先に起きる");
-  assert.equal(el.classList.contains("copy"), false, "前イベントの copy は残らない");
+  // M-1 再発検出: 描画されない経路では kind を付けない (付けると色だけが
+  // 残ってしまう)。事前に付いていた kind も除去だけは先に走る。
+  assert.equal(el.classList.contains("clear"), false, "false 返却時に clear は付かない");
+  assert.equal(el.classList.contains("copy"), false, "事前の copy は除去されている");
+  // 対照: custom＋画像ありでは kind が付き、通常経路 (dark) でも付く。
+  const withImage = {
+    ...toastConfig("custom"),
+    custom_images: { copy: "", clear: "clear.png" },
+  };
+  assert.equal(configureVisual(el, withImage, "clear", img), true, "画像あり custom は描画する");
+  assert.ok(el.classList.contains("clear"), "画像あり custom では clear が付く");
+  assert.equal(el.classList.contains("copy"), false, "copy は付かない");
+  assert.equal(configureVisual(el, toastConfig("dark"), "copy", img), true, "通常経路は描画する");
+  assert.ok(el.classList.contains("copy"), "通常経路では copy が付く");
+  assert.equal(el.classList.contains("clear"), false, "前イベントの clear は残らない");
 });
 
 function loadApplyIdleState(state, notification) {
