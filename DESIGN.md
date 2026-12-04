@@ -11,6 +11,7 @@ clip-pop-medroa と keyboardrum は兄弟アプリで、**設定画面の骨格�
 - タブの体裁はセグメントに準じる: 角丸 8px・1px の `rgba(255,255,255,0.4)` 枠にグループ名を均等に並べ、選択中は `rgba(255,255,255,0.22)` 地＋600。タブの文字は 0.8rem（グループ名が1行に収まる大きさ）。キーボードは矢印キーで移動できること。
 - プレビューは設定グループではない（操作の即時フィードバック）ためタブに入れず、本文の末尾に常時表示する。
 - 1行 = 左にラベル、右に部品（最小高 40px）。ラベルは 0.95rem / 600、セクション見出し（プレビュー等、タブ外の小見出し）は 0.85rem / 600 / 字間 0.04em / 不透明度 0.7。
+- タブバーは設定行ではなくコントロール帯であり、上記「1行」の最小高 40px の対象外である。
 - ※この画面構成の変更は medroa 側で先行したもの。keyboardrum の同節にも同じ変更を入れて揃えること。
 
 ### 部品
@@ -29,6 +30,8 @@ clip-pop-medroa と keyboardrum は兄弟アプリで、**設定画面の骨格�
 
 ### 挙動
 - **即反映**: 操作したら保存・反映する（OK/適用ボタンなし・再起動不要）。保存は 400ms デバウンス。
+- **タブの保持**: 設定を閉じて開き直しても、同一セッション内では最後に選んだタブが保持される（アプリ再起動時は先頭のタブに戻る）。
+- **タブのキーボード操作**: ArrowLeft / ArrowRight で移動、Home / End で先頭・末尾へ。ArrowUp / ArrowDown は対象外。
 - 他のキーを暗黙に変えない（キーは直交）。無効な部品は disabled にして理由が分かる位置に置く。
 
 ### 案内メッセージ
@@ -153,8 +156,7 @@ Corner classes: bottom-right/left, top-right/left. Offset `32px` from edges.
 | 4px   | Menu vertical padding |
 | 8px   | Gaps, icon spacing |
 | 12px  | Surface padding, button padding |
-| 16px  | Menu item horizontal padding, header margin |
-| 20px  | Settings field group gap |
+| 16px  | Menu item horizontal padding, header margin, settings body gap |
 | 24px  | Settings panel padding |
 | 32px  | Window edge margins |
 
@@ -227,6 +229,6 @@ Desktop-only Tauri app. Fixed window sizes (420×260 / 460×640 with settings). 
 - Three themes: dark (default), light, custom image
 - 360ms show/hide animation with `translateY(10px)` slide
 - Corner positioning with `32px` offset
-- Settings panel expands window from 260px to 600px height
+- Settings panel expands window from 260px to 640px height
 - No CSS framework — raw CSS with inline styles
 - Monochromatic transparency palette — white or black at varying opacity
