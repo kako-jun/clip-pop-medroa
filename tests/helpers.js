@@ -136,14 +136,29 @@ export function extractFunction(source, name) {
 // ---------- source scanners (string/comment aware) ----------
 
 // Index just past the bracket that closes the one at `openIndex`, tracking
-// nested brackets of the given kinds plus strings and comments.
+// nested brackets of the given kinds plus strings and comments. Template
+// literals are scanned through their `${}` interpolations: the braces of an
+// interpolation are counted on a separate per-interpolation counter (not
+// the main bracket stack), so nested template literals and braces inside
+// `${}` cannot corrupt the count. Throws an explicit Error when the closing
+// bracket is missing (end of source reached first) instead of returning a
+// silently wrong slice.
 function scanBalanced(source, openIndex, openChars, closeChars) {
   const stack = [];
+  const interpDepths = [];
   let quote = null;
   let i = openIndex;
   while (i < source.length) {
     const ch = source[i];
-    if (quote) {
+    if (quote === "`") {
+      if (ch === "\\") i += 1;
+      else if (ch === "`") quote = null;
+      else if (ch === "$" && source[i + 1] === "{") {
+        interpDepths.push(1);
+        quote = null;
+        i += 1; // also consume the `{` of `${`
+      }
+    } else if (quote) {
       if (ch === "\\") i += 1;
       else if (ch === quote) quote = null;
     } else if (ch === '"' || ch === "'" || ch === "`") {
@@ -156,6 +171,18 @@ function scanBalanced(source, openIndex, openChars, closeChars) {
       const end = source.indexOf("*/", i + 2);
       i = end === -1 ? source.length : end + 2;
       continue;
+    } else if (interpDepths.length > 0 && (ch === "{" || ch === "}")) {
+      // Braces belonging to a template interpolation: counted separately so
+      // they neither push nor pop the main bracket stack.
+      if (ch === "{") {
+        interpDepths[interpDepths.length - 1] += 1;
+      } else {
+        interpDepths[interpDepths.length - 1] -= 1;
+        if (interpDepths[interpDepths.length - 1] === 0) {
+          interpDepths.pop();
+          quote = "`"; // resume the template literal
+        }
+      }
     } else if (openChars.includes(ch)) {
       stack.push(closeChars[openChars.indexOf(ch)]);
     } else if (closeChars.includes(ch)) {
@@ -185,8 +212,22 @@ export function extractCallStatement(source, marker) {
 export function extractConst(source, name) {
   const start = source.indexOf(`const ${name} =`);
   if (start === -1) throw new Error(`const ${name} not found`);
+  // Scan forward for the opening bracket of the literal, but fail loudly
+  // instead of scanning unboundedly (or running off the end of the source)
+  // when the declaration is not an object/array literal: a `;` reached
+  // first means the statement ended without a literal.
   let openIndex = start;
-  while (source[openIndex] !== "{" && source[openIndex] !== "[") openIndex += 1;
+  while (openIndex < source.length && source[openIndex] !== "{" && source[openIndex] !== "[") {
+    if (source[openIndex] === ";") {
+      throw new Error(
+        `const ${name} is not an object/array literal (no opening bracket before ';')`
+      );
+    }
+    openIndex += 1;
+  }
+  if (openIndex >= source.length) {
+    throw new Error(`const ${name} is not an object/array literal (no opening bracket found)`);
+  }
   let end = scanBalanced(source, openIndex, "{[", "}]");
   while (source[end] === " " || source[end] === "\t") end += 1;
   if (source[end] === ";") end += 1;
