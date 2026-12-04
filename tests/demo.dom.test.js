@@ -114,6 +114,34 @@ test("T-15(b): demo configureToast は copy→clear の切替で前イベント�
   assert.equal(nodes.message.textContent, "消去しました。");
 });
 
+test("T-15(b) 追加: demo configureToast は未知 kind でアイコン・文言が copy にフォールバックし kind クラスは付かない", () => {
+  const code = [
+    extractConst(demoAppJs, "MESSAGES"),
+    extractFunction(demoAppJs, "updateCorner"),
+    extractFunction(demoAppJs, "configureToast"),
+    "return { configureToast, MESSAGES };",
+  ].join("\n");
+  const config = { theme: "dark", corner: "bottom_right" };
+  const imageData = { copy: "", clear: "" };
+  const factory = new Function("config", "imageData", code);
+  const { configureToast, MESSAGES } = factory(config, imageData);
+  const node = new StubElement("div", { class: "notification" });
+  const nodes = {
+    icon: new StubElement("span", { class: "icon" }),
+    message: new StubElement("span", { class: "message" }),
+    image: new StubElement("img", { class: "custom-image" }),
+  };
+  // 事前に copy を付けておき、未知 kind で除去だけが走ることも一緒に見る。
+  assert.equal(configureToast(node, "copy", nodes), true);
+  assert.ok(node.classList.contains("copy"));
+  assert.equal(configureToast(node, "settings", nodes), true);
+  // nit-2 の固定: safeKind により未知 kind は "copy" として描画される。
+  assert.equal(nodes.icon.getAttribute("data-icon"), "copy", "data-icon は copy にフォールバックする");
+  assert.equal(nodes.message.textContent, MESSAGES.copy, "文言は MESSAGES.copy になる");
+  assert.equal(node.classList.contains("copy"), false, "kind クラス copy は付かない");
+  assert.equal(node.classList.contains("clear"), false, "kind クラス clear も付かない");
+});
+
 // ---------- S-2: demo updatePreview の表示/非表示 ----------
 // updatePreview は IIFE 内の関数だが、依存 (previewNode / previewNodes /
 // configureToast とその依存) がすべて抽出・注入可能なので、静的ガードでは
