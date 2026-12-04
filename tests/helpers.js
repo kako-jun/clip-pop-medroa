@@ -133,6 +133,66 @@ export function extractFunction(source, name) {
   throw new Error(`function ${name} body not closed`);
 }
 
+// ---------- source scanners (string/comment aware) ----------
+
+// Index just past the bracket that closes the one at `openIndex`, tracking
+// nested brackets of the given kinds plus strings and comments.
+function scanBalanced(source, openIndex, openChars, closeChars) {
+  const stack = [];
+  let quote = null;
+  let i = openIndex;
+  while (i < source.length) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === "\\") i += 1;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+    } else if (ch === "/" && source[i + 1] === "/") {
+      const nl = source.indexOf("\n", i);
+      i = nl === -1 ? source.length : nl;
+      continue;
+    } else if (ch === "/" && source[i + 1] === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end === -1 ? source.length : end + 2;
+      continue;
+    } else if (openChars.includes(ch)) {
+      stack.push(closeChars[openChars.indexOf(ch)]);
+    } else if (closeChars.includes(ch)) {
+      if (stack.pop() !== ch) throw new Error(`unbalanced bracket at ${i}`);
+      if (stack.length === 0) return i + 1;
+    }
+    i += 1;
+  }
+  throw new Error("balanced scan reached end of source");
+}
+
+// Extract one call statement starting at `marker` (e.g.
+// `openSettingsBtn.addEventListener(`), up to and including the closing
+// parenthesis of the call and the terminating `;`.
+export function extractCallStatement(source, marker) {
+  const start = source.indexOf(marker);
+  if (start === -1) throw new Error(`marker not found: ${marker}`);
+  const openIndex = source.indexOf("(", start);
+  let end = scanBalanced(source, openIndex, "(", ")");
+  while (source[end] === " " || source[end] === "\t") end += 1;
+  if (source[end] === ";") end += 1;
+  return source.slice(start, end);
+}
+
+// Extract a top-level `const NAME = ...` declaration (object / array
+// literal) up to its closing bracket (and the terminating `;` when present).
+export function extractConst(source, name) {
+  const start = source.indexOf(`const ${name} =`);
+  if (start === -1) throw new Error(`const ${name} not found`);
+  let openIndex = start;
+  while (source[openIndex] !== "{" && source[openIndex] !== "[") openIndex += 1;
+  let end = scanBalanced(source, openIndex, "{[", "}]");
+  while (source[end] === " " || source[end] === "\t") end += 1;
+  if (source[end] === ";") end += 1;
+  return source.slice(start, end);
+}
+
 // Evaluate initSettingsTabs (and updateAllOffNote / openSettings /
 // closeSettings when needed) against a stub document. The functions only
 // close over `document` (tabs), `state` / `allOffNote` (all-off note) and
@@ -154,6 +214,81 @@ export function loadMainFunctions(
   ].join("\n");
   const factory = new Function("document", "state", "allOffNote", "settingsPanel", "window", code);
   return factory(doc, state, allOffNote, panel, windowStub);
+}
+
+// Register stub open-settings / close-settings buttons on `doc` and wire
+// them with the REAL addEventListener statements extracted from src/main.js,
+// so tests can drive the actual reopen path (not just direct calls to
+// openSettings / closeSettings). The handler dependencies are evaluated for
+// real (DEFAULTS / SLIDERS / PERCENT_SLIDERS / cloneConfig / normalizeConfig
+// / openSettings / closeSettings), with two exceptions:
+// - SWITCHES: normalizeConfig only reads Object.keys(SWITCHES), so a dummy
+//   with the same six keys as the real one is injected.
+// - setFormFromConfig / toggleMenu: recorder stubs that only record their
+//   arguments. The real setFormFromConfig drives ~20 form parts (theme
+//   radios, switches, sliders, corner select, path labels, preview), so
+//   evaluating it for real would need the whole settings form stubbed;
+//   toggleMenu only opens/closes the menu and is unrelated to the tabs.
+//   A static guard test covers setFormFromConfig gaining tab manipulation.
+export function loadSettingsButtons(doc, { state, settingsPanel, windowStub = {} } = {}) {
+  const openSettingsBtn = doc.register(
+    new StubElement("button", { id: "open-settings", class: "menu-item" })
+  );
+  const closeSettingsBtn = doc.register(
+    new StubElement("button", { id: "close-settings", class: "close" })
+  );
+  const calls = { setFormFromConfig: [], toggleMenu: [] };
+  const setFormFromConfig = (config) => {
+    calls.setFormFromConfig.push(config);
+  };
+  const toggleMenu = (...args) => {
+    calls.toggleMenu.push(args);
+  };
+  const SWITCHES = {
+    toast: {},
+    edge_band: {},
+    screen_flash: {},
+    notify_on_copy: {},
+    notify_on_clear: {},
+    show_preview: {},
+  };
+  const panel =
+    settingsPanel ?? new StubElement("section", { id: "settings-panel", class: "settings hidden" });
+  const code = [
+    extractConst(mainJs, "DEFAULTS"),
+    extractConst(mainJs, "SLIDERS"),
+    extractConst(mainJs, "PERCENT_SLIDERS"),
+    extractFunction(mainJs, "cloneConfig"),
+    extractFunction(mainJs, "normalizeConfig"),
+    extractFunction(mainJs, "openSettings"),
+    extractFunction(mainJs, "closeSettings"),
+    extractCallStatement(mainJs, "openSettingsBtn.addEventListener("),
+    extractCallStatement(mainJs, "closeSettingsBtn.addEventListener("),
+  ].join("\n");
+  const factory = new Function(
+    "document",
+    "state",
+    "settingsPanel",
+    "window",
+    "openSettingsBtn",
+    "closeSettingsBtn",
+    "SWITCHES",
+    "setFormFromConfig",
+    "toggleMenu",
+    code
+  );
+  factory(
+    doc,
+    state,
+    panel,
+    windowStub,
+    openSettingsBtn,
+    closeSettingsBtn,
+    SWITCHES,
+    setFormFromConfig,
+    toggleMenu
+  );
+  return { openSettingsBtn, closeSettingsBtn, calls };
 }
 
 // ---------- minimal DOM stub ----------

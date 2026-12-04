@@ -21,6 +21,7 @@ import {
   cssRules,
   specificity,
   parseFlatYaml,
+  extractFunction,
 } from "./helpers.js";
 
 const rules = cssRules();
@@ -172,8 +173,9 @@ test("タブ文言は既存 section* キーの再利用で、見出し削除後�
   // Judged from the current tree only (no git history): a key counts as used
   // when the current HTML references it via data-locale-key /
   // data-locale-aria-label-key or the current main.js looks it up via t("...").
-  // menuSettings / menuQuit / hoverHint were already unreferenced before #8;
-  // they are the explicit allowlist, and no other key may be unreferenced.
+  // menuSettings / menuQuit / hoverHint exist in the locale files but are
+  // intentionally not referenced from anywhere in the current tree; they
+  // are the explicit allowlist, and no other key may be unreferenced.
   const allowedUnused = ["hoverHint", "menuQuit", "menuSettings"];
   const used = new Set([
     ...[...html.matchAll(/data-locale-key="([^"]+)"/g)].map((m) => m[1]),
@@ -248,6 +250,24 @@ test("src/main.js の console.* 呼出は既存の許容リスト以外に無い
   assert.ok(found.length > 0, "現行 main.js に console 呼出が存在する (抽出漏れでないこと)");
   const offenders = found.filter((call) => !allowed.includes(call));
   assert.deepEqual(offenders, [], `許容リスト以外の console.* 呼出: ${offenders}`);
+});
+
+test("setFormFromConfig はタブ状態を操作しない（再オープン経路の検出範囲の担保）", () => {
+  // The DOM-stub reopen test (settings-tabs.dom.test.js) injects a recorder
+  // stub for setFormFromConfig instead of evaluating the real body, so tab
+  // manipulation creeping into setFormFromConfig would go undetected there.
+  // This static guard is the counterpart: if the real body ever touches tab
+  // state, this test fails instead.
+  const body = extractFunction(mainJs, "setFormFromConfig");
+  for (const token of [
+    "initSettingsTabs",
+    "settings-tab",
+    "aria-selected",
+    "tab-target",
+    "selectTab",
+  ]) {
+    assert.equal(body.includes(token), false, `setFormFromConfig が ${token} を含まない`);
+  }
 });
 
 test("DESIGN.md の数値・記述が styles.css / index.html の実値と一致する", () => {

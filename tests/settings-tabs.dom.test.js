@@ -3,7 +3,7 @@
 // initSettingsTabs / updateAllOffNote code extracted from src/main.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { StubElement, buildTabDom, loadMainFunctions } from "./helpers.js";
+import { StubElement, buildTabDom, loadMainFunctions, loadSettingsButtons } from "./helpers.js";
 
 // DT-4 invariants: exactly one selected tab (tabIndex 0), exactly one visible
 // panel, and the visible panel is the selected tab's target.
@@ -365,8 +365,15 @@ test("全オフ警告: 両条件が揃うと表示され、片方解除では消
 // 保持は暗黙の帰結である: openSettings / closeSettings はパネルの hidden
 // 付け外しとウィンドウサイズ変更しかしず、タブの DOM 状態 (aria-selected /
 // hidden) は残り続け、initSettingsTabs の初期化はセッション中1回だけ。
-// openSettings 側でフォームやタブの再初期化が入るとこの仕様は黙って壊れる
-// ため、下のテストが落ちたら保持仕様そのものの再検証が必要。
+// 再初期化が入るとこの仕様は黙って壊れるため、保持は2つの経路で検証する:
+// (a) openSettings / closeSettings の直接呼び出しと、(b) 実ボタンの
+// addEventListener ハンドラ経由の再オープン。(b) ではハンドラ本体・
+// openSettings・closeSettings・cloneConfig・normalizeConfig は実物を評価
+// するが、setFormFromConfig 本体だけはレコーダースタブで代用する (実物は
+// 設定フォーム全体のスタブ化が要るため)。そのため setFormFromConfig の
+// 内部にタブ操作が入るケースは (b) では検出できず、代わりに静的テストの
+// ガード (settings-tabs.static.test.js) で担保する。
+// 下のテストが落ちたら保持仕様そのものの再検証が必要。
 
 test("タブの保持: タブを選んで閉じて開き直しても最後に選んだタブが保持される", async () => {
   const settingsPanel = new StubElement("section", {
@@ -387,6 +394,68 @@ test("タブの保持: タブを選んで閉じて開き直しても最後に選
   assert.equal(settingsPanel.classList.contains("hidden"), false, "開くと hidden が外れる");
   const selected = assertTabInvariants(dom.tabs, dom.panels, "開き直し後");
   assert.equal(selected.getAttribute("id"), "tab-toast", "最後に選んだタブが保持される");
+});
+
+test("タブの保持（実クリック経路）: open-settings ボタンの実ハンドラ経由で開き直しても最後に選んだタブが保持される", async () => {
+  const settingsPanel = new StubElement("section", {
+    id: "settings-panel",
+    class: "settings hidden",
+  });
+  const dom = buildTabDom();
+  const state = {
+    activeConfig: {
+      theme: "dark",
+      display_time: 3,
+      corner: "bottom_right",
+      toast: true,
+      edge_band: true,
+      screen_flash: false,
+      notify_on_copy: true,
+      notify_on_clear: true,
+      show_preview: false,
+      preview_chars: 40,
+      edge_band_width: 48,
+      flash_ms: 400,
+      edge_band_opacity: 0.35,
+      screen_flash_opacity: 0.25,
+      custom_images: { copy: "", clear: "" },
+    },
+    pendingConfig: null,
+  };
+  const { initSettingsTabs } = loadMainFunctions(dom.doc, { state, settingsPanel });
+  const { openSettingsBtn, closeSettingsBtn, calls } = loadSettingsButtons(dom.doc, {
+    state,
+    settingsPanel,
+  });
+  initSettingsTabs();
+  dom.tabs[2].click(); // toast タブを選ぶ
+  assert.equal(
+    assertTabInvariants(dom.tabs, dom.panels, "toast 選択後").getAttribute("id"),
+    "tab-toast"
+  );
+  closeSettingsBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(settingsPanel.classList.contains("hidden"), true, "閉じると hidden が付く");
+  openSettingsBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(settingsPanel.classList.contains("hidden"), false, "開くと hidden が外れる");
+  const selected = assertTabInvariants(dom.tabs, dom.panels, "実クリック経路で開き直し後");
+  assert.equal(selected.getAttribute("id"), "tab-toast", "最後に選んだタブが保持される");
+  // Evidence the real handler ran to the end: it cloned activeConfig into
+  // pendingConfig, passed exactly that object to setFormFromConfig, and
+  // closed the menu via toggleMenu(false).
+  assert.equal(calls.setFormFromConfig.length, 1, "setFormFromConfig がちょうど1回呼ばれる");
+  assert.equal(
+    calls.setFormFromConfig[0],
+    state.pendingConfig,
+    "setFormFromConfig の引数は pendingConfig にセットされたオブジェクト"
+  );
+  assert.notEqual(
+    state.pendingConfig,
+    state.activeConfig,
+    "pendingConfig は activeConfig の clone で同一参照でない"
+  );
+  assert.deepEqual(calls.toggleMenu, [[false]], "toggleMenu(false) でメニューが閉じられる");
 });
 
 test("初期化＋全タブ click＋全キー操作の一連で console.error/warn が出ず例外も無い", () => {
