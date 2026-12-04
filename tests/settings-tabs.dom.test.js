@@ -145,7 +145,11 @@ test("data-tab-target の指すパネルが無いタブを選んでも例外を�
   assert.equal(panels[0].classList.contains("hidden"), true, "実在パネルは隠れる");
 });
 
-test("対象外キーでは選択もフォーカスも preventDefault も起きない", () => {
+// Note on Enter below: this only verifies the keydown handler in isolation.
+// In a real browser, pressing Enter on a <button> fires a click event, so the
+// tab would still be selected through the click path — that browser behaviour
+// is outside the scope of this stub test.
+test("対象外キーでは選択もフォーカスも preventDefault も起きない (keydown ハンドラ単体の検証であり、実ブラウザでは button の Enter は click を発火する)", () => {
   const { doc, tabs, panels, initSettingsTabs } = setup();
   initSettingsTabs();
   for (const key of ["a", "Tab", "Enter"]) {

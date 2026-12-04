@@ -50,7 +50,7 @@ fn shortened_label_values_match_issue_8_wording() {
     );
     assert_eq!(
         en.get("previewCharsLabel").map(String::as_str),
-        Some("Preview length")
+        Some("Preview length (chars)")
     );
     assert_eq!(
         en.get("screenOpacityLabel").map(String::as_str),

@@ -100,8 +100,14 @@ test("タブ／パネルを含む HTML 全体の id に重複が無い", () => {
   );
 });
 
-test("ja.yaml・en.yaml 双方に HTML が参照する全 data-locale-key が存在し値が空でない", () => {
-  const keys = [...new Set([...html.matchAll(/data-locale-key="([^"]+)"/g)].map((m) => m[1]))];
+test("ja.yaml・en.yaml 双方に HTML が参照する全 locale キーが存在し値が空でない", () => {
+  // 参照キーは data-locale-key と data-locale-aria-label-key の両方から集める
+  const keys = [
+    ...new Set([
+      ...[...html.matchAll(/data-locale-key="([^"]+)"/g)].map((m) => m[1]),
+      ...[...html.matchAll(/data-locale-aria-label-key="([^"]+)"/g)].map((m) => m[1]),
+    ]),
+  ];
   assert.ok(keys.length > 0);
   for (const key of ["sectionMethods", "sectionEvents", "sectionToast", "sectionFlash"]) {
     assert.ok(keys.includes(key), `タブ用キー ${key} が HTML で参照されている`);
@@ -117,14 +123,17 @@ test("ja.yaml・en.yaml 双方に HTML が参照する全 data-locale-key が存
   }
 });
 
-test('タブの aria-label="Settings sections" は英語ハードコード (既知の未ローカライズ箇所) である', () => {
+test("タブリストの aria-label は data-locale-aria-label-key でローカライズされ ja/en 両方にキーが存在する", () => {
   const tablist = tagsNamed(html, "div").find((t) => t.attrs.role === "tablist");
-  assert.equal(tablist.attrs["aria-label"], "Settings sections");
-  assert.equal(
-    tablist.attrs["data-locale-key"],
-    undefined,
-    "tablist に data-locale-key は無く、ローカライズ対象になっていない (現状固定)"
-  );
+  const key = tablist.attrs["data-locale-aria-label-key"];
+  assert.equal(key, "settingsTabsLabel", "tablist に data-locale-aria-label-key がある");
+  for (const [name, map] of [
+    ["ja", ja],
+    ["en", en],
+  ]) {
+    assert.ok(map.has(key), `${name}.yaml に ${key} がある`);
+    assert.notEqual(map.get(key), "", `${name}.yaml の ${key} が空でない`);
+  }
 });
 
 test("単位の喪失が無い: (%) を外したラベルの分は HTML 側の % サフィックスが残り ms/px/s も残っている", () => {
@@ -137,6 +146,8 @@ test("単位の喪失が無い: (%) を外したラベルの分は HTML 側の %
   assert.match(html, /id="flash-ms-value"><\/span>ms/, "フラッシュ長に ms");
   assert.match(html, /id="band-width-value"><\/span>px/, "帯の幅に px");
   assert.match(html, /id="seconds-preview"><\/span>s/, "表示時間に s");
+  // 表示文字数の短縮でも単位は落とさない: en は (chars) を保持する
+  assert.match(en.get("previewCharsLabel"), /\(chars\)/, "en の previewCharsLabel に (chars)");
 });
 
 test("タブ文言は既存 section* キーの再利用で、見出し削除後に未使用となったキーが残っていない", () => {
@@ -147,26 +158,19 @@ test("タブ文言は既存 section* キーの再利用で、見出し削除後�
     "sectionMethods",
     "sectionToast",
   ]);
-  // No locale key was newly orphaned by removing the per-panel <h2> headings:
-  // the set of unreferenced keys must not grow versus the parent commit
-  // (menuSettings / menuQuit / hoverHint were already unreferenced before #8).
-  const usedKeys = (htmlText, jsText) =>
-    new Set([
-      ...[...htmlText.matchAll(/data-locale-key="([^"]+)"/g)].map((m) => m[1]),
-      ...[...jsText.matchAll(/\bt\("([^"]+)"/g)].map((m) => m[1]),
-    ]);
-  const orphans = (used) => [...ja.keys()].filter((k) => !used.has(k));
-  const baseHtml = execFileSync("git", ["show", "484d255:src/index.html"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  });
-  const baseJs = execFileSync("git", ["show", "484d255:src/main.js"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  });
-  const baseOrphans = new Set(orphans(usedKeys(baseHtml, baseJs)));
-  const newOrphans = orphans(usedKeys(html, mainJs)).filter((k) => !baseOrphans.has(k));
-  assert.deepEqual(newOrphans, [], `新たに未使用となったキー: ${newOrphans}`);
+  // Judged from the current tree only (no git history): a key counts as used
+  // when the current HTML references it via data-locale-key /
+  // data-locale-aria-label-key or the current main.js looks it up via t("...").
+  // menuSettings / menuQuit / hoverHint were already unreferenced before #8;
+  // they are the explicit allowlist, and no other key may be unreferenced.
+  const allowedUnused = ["hoverHint", "menuQuit", "menuSettings"];
+  const used = new Set([
+    ...[...html.matchAll(/data-locale-key="([^"]+)"/g)].map((m) => m[1]),
+    ...[...html.matchAll(/data-locale-aria-label-key="([^"]+)"/g)].map((m) => m[1]),
+    ...[...mainJs.matchAll(/\bt\("([^"]+)"/g)].map((m) => m[1]),
+  ]);
+  const orphans = [...ja.keys()].filter((k) => !used.has(k) && !allowedUnused.includes(k));
+  assert.deepEqual(orphans, [], `許容リスト以外の未使用キー: ${orphans}`);
 });
 
 test(".tab-panel.hidden { display: none } が .section の display:flex より特異度で勝つ", () => {
@@ -215,19 +219,24 @@ test("選択中タブの体裁が DESIGN.md 規定 (地 0.22 / 600 / 枠 0.4 1px
   assert.equal(rules.get(".settings-tab")?.["font-size"], "0.8rem");
 });
 
-test("diff 内に新規の console.* 呼出・デバッグ出力が追加されていない", () => {
-  // 484d255 is the parent commit of the three Issue #8 implementation commits.
-  const diff = execFileSync(
-    "git",
-    ["diff", "484d255..HEAD", "--", "src/", "src-tauri/resources/"],
-    {
-      cwd: repoRoot,
-      encoding: "utf8",
-    }
+test("src/main.js の console.* 呼出は既存の許容リスト以外に無い", () => {
+  // Judged from the current src/main.js only (no git history / diff).
+  // The five calls below are the pre-existing error/fallback logging in
+  // main.js (verified by reading the current file); anything else — in
+  // particular new debug output such as console.log — fails this test.
+  const allowed = [
+    'console.error("Failed to load config", error)',
+    'console.error("Failed to save config", error)',
+    'console.error("flash failed", error)',
+    'console.error("poll failed", error)',
+    'console.warn("locale fallback", error)',
+  ];
+  const found = [...mainJs.matchAll(/console\.(?:log|debug|info|warn|error)\([^)]*\)/g)].map(
+    (m) => m[0]
   );
-  const added = diff.split("\n").filter((line) => line.startsWith("+") && !line.startsWith("+++"));
-  const offenders = added.filter((line) => /console\.(log|debug|info|warn|error)/.test(line));
-  assert.deepEqual(offenders, []);
+  assert.ok(found.length > 0, "現行 main.js に console 呼出が存在する (抽出漏れでないこと)");
+  const offenders = found.filter((call) => !allowed.includes(call));
+  assert.deepEqual(offenders, [], `許容リスト以外の console.* 呼出: ${offenders}`);
 });
 
 test("DESIGN.md の数値・記述が styles.css / index.html の実値と一致する", () => {
