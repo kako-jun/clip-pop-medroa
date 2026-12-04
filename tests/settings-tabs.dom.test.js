@@ -654,16 +654,19 @@ test("T-8: applyIdleState の toast:false 遷移で kind クラスが外れ visi
   assert.ok(notification.classList.contains("handle-only"), "handle-only が付く");
 });
 
-test("T-9: applyIdleState の toast:true 復帰分岐は kind クラスを触らない (現行挙動の固定)", () => {
+test("T-9: applyIdleState の toast:true 復帰分岐 (handle-only を抜ける) では kind クラスも外れ handle-only/visible が外れて hidden が付く", () => {
   const notification = new StubElement("div", {
-    class: "notification handle-only visible copy",
+    class: "notification handle-only visible copy clear",
   });
   const state = { activeConfig: { toast: true, corner: "bottom_right" }, hideTimer: null };
   loadApplyIdleState(state, notification)();
   assert.equal(notification.classList.contains("handle-only"), false, "handle-only が外れる");
   assert.equal(notification.classList.contains("visible"), false, "visible が外れる");
   assert.ok(notification.classList.contains("hidden"), "hidden が付く");
-  assert.ok(notification.classList.contains("copy"), "kind クラスは触られず残る");
+  // nit-1 の固定: handle-only へ入る分岐 (T-8) と対称に、抜ける分岐でも
+  // kind クラスを除去する。前イベントの色が次の configure なしに漏れない。
+  assert.equal(notification.classList.contains("copy"), false, "copy が外れる");
+  assert.equal(notification.classList.contains("clear"), false, "clear が外れる");
 });
 
 test("初期化＋全タブ click＋全キー操作の一連で console.error/warn が出ず例外も無い", () => {
