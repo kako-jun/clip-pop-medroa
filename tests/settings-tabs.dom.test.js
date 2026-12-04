@@ -361,6 +361,34 @@ test("全オフ警告: 両条件が揃うと表示され、片方解除では消
   assert.equal(allOffNote.classList.contains("hidden"), true, "両方解除で警告が消える");
 });
 
+// --- タブの保持 (DESIGN.md): 閉じて開き直しても最後のタブが保持される ---
+// 保持は暗黙の帰結である: openSettings / closeSettings はパネルの hidden
+// 付け外しとウィンドウサイズ変更しかしず、タブの DOM 状態 (aria-selected /
+// hidden) は残り続け、initSettingsTabs の初期化はセッション中1回だけ。
+// openSettings 側でフォームやタブの再初期化が入るとこの仕様は黙って壊れる
+// ため、下のテストが落ちたら保持仕様そのものの再検証が必要。
+
+test("タブの保持: タブを選んで閉じて開き直しても最後に選んだタブが保持される", async () => {
+  const settingsPanel = new StubElement("section", {
+    id: "settings",
+    class: "settings hidden",
+  });
+  const dom = buildTabDom();
+  const fns = loadMainFunctions(dom.doc, { settingsPanel });
+  fns.initSettingsTabs();
+  dom.tabs[2].click(); // toast タブを選ぶ
+  assert.equal(
+    assertTabInvariants(dom.tabs, dom.panels, "toast 選択後").getAttribute("id"),
+    "tab-toast"
+  );
+  await fns.closeSettings();
+  assert.equal(settingsPanel.classList.contains("hidden"), true, "閉じると hidden が付く");
+  await fns.openSettings();
+  assert.equal(settingsPanel.classList.contains("hidden"), false, "開くと hidden が外れる");
+  const selected = assertTabInvariants(dom.tabs, dom.panels, "開き直し後");
+  assert.equal(selected.getAttribute("id"), "tab-toast", "最後に選んだタブが保持される");
+});
+
 test("初期化＋全タブ click＋全キー操作の一連で console.error/warn が出ず例外も無い", () => {
   const { tabs, initSettingsTabs } = setup();
   const originalError = console.error;

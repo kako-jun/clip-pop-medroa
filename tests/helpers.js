@@ -102,8 +102,11 @@ export function parseFlatYaml(text) {
 // ---------- extract a top-level function from src/main.js ----------
 
 export function extractFunction(source, name) {
-  const start = source.indexOf(`function ${name}(`);
+  let start = source.indexOf(`function ${name}(`);
   if (start === -1) throw new Error(`function ${name} not found in src/main.js`);
+  // Keep the `async ` prefix when present: openSettings / closeSettings are
+  // async, and dropping it would leave their `await`s in a sync function.
+  if (source.slice(start - 6, start) === "async ") start -= 6;
   const braceStart = source.indexOf("{", start);
   let depth = 0;
   let i = braceStart;
@@ -130,20 +133,27 @@ export function extractFunction(source, name) {
   throw new Error(`function ${name} body not closed`);
 }
 
-// Evaluate initSettingsTabs (and updateAllOffNote when needed) against a stub
-// document. The functions only close over `document` (tabs) and
-// `state` / `allOffNote` (all-off note), which are injected here.
+// Evaluate initSettingsTabs (and updateAllOffNote / openSettings /
+// closeSettings when needed) against a stub document. The functions only
+// close over `document` (tabs), `state` / `allOffNote` (all-off note) and
+// `settingsPanel` / `window` (open/close), which are injected here. The
+// default window stub has no __TAURI__, so open/close only toggle the
+// panel's hidden class and never touch the real window size.
 export function loadMainFunctions(
   doc,
-  { state = { pendingConfig: null }, allOffNote = null } = {}
+  { state = { pendingConfig: null }, allOffNote = null, settingsPanel = null, windowStub = {} } = {}
 ) {
+  const panel =
+    settingsPanel ?? new StubElement("section", { id: "settings", class: "settings hidden" });
   const code = [
     extractFunction(mainJs, "initSettingsTabs"),
     extractFunction(mainJs, "updateAllOffNote"),
-    "return { initSettingsTabs, updateAllOffNote };",
+    extractFunction(mainJs, "openSettings"),
+    extractFunction(mainJs, "closeSettings"),
+    "return { initSettingsTabs, updateAllOffNote, openSettings, closeSettings };",
   ].join("\n");
-  const factory = new Function("document", "state", "allOffNote", code);
-  return factory(doc, state, allOffNote);
+  const factory = new Function("document", "state", "allOffNote", "settingsPanel", "window", code);
+  return factory(doc, state, allOffNote, panel, windowStub);
 }
 
 // ---------- minimal DOM stub ----------
