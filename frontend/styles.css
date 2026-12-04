@@ -590,3 +590,30 @@ body {
 .preview-section .notification.preview {
   padding: 0;
 }
+
+/* Public web page only: subdued visit counter (left) and build version (right). */
+.footer-meta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  font-size: 12px;
+  /* The web page canvas is white; :root's #fff would be invisible. #111 at 0.6 = ~#707070, 4.95:1 on white. */
+  color: #111;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.footer-meta[hidden],
+.footer-meta #visit-counter[hidden] {
+  display: none;
+}
+.footer-meta #build-version {
+  margin-left: auto;
+}
