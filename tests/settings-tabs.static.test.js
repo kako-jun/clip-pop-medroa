@@ -1,9 +1,12 @@
 // Static tests for the settings tabs (Issue #8): structure of src/index.html,
 // rules in src/styles.css, locale files, and DESIGN.md consistency.
-// Node standard library only.
+// Everything here uses only the Node standard library, except the prettier
+// test below: it shells out to node_modules/.bin/prettier, so it needs
+// `npm ci` first and skips itself (with a reason) when the binary is absent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import {
   repoRoot,
@@ -72,7 +75,7 @@ test("プレビュー節と #all-off-note はタブパネル外にあり .tab-pa
   );
 });
 
-test("変更ファイルが prettier --check を通る", () => {
+test("変更ファイルが prettier --check を通る", (t) => {
   // DESIGN.md is not part of this check: the repo lint scope
   // (lint:frontend) covers src/**/*.{js,html,css,json} only, and DESIGN.md
   // is outside that scope.
@@ -84,6 +87,14 @@ test("変更ファイルが prettier --check を通る", () => {
     "src-tauri/resources/locales/en.yaml",
   ];
   const prettier = path.join(repoRoot, "node_modules", ".bin", "prettier");
+  if (!existsSync(prettier)) {
+    // Clean checkout before `npm ci`: there is nothing to check against, so
+    // skip with a reason instead of failing with a bare ENOENT. CI installs
+    // dependencies (npm ci) before running npm test, so the check still
+    // runs there.
+    t.skip("node_modules/.bin/prettier が無いため skip (npm ci を実行すると有効になる)");
+    return;
+  }
   const out = execFileSync(prettier, ["--check", ...files], {
     cwd: repoRoot,
     encoding: "utf8",
