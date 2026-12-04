@@ -77,6 +77,42 @@ body {
   padding: 0;
 }
 
+/* Event colours on the toast itself (the primary colour carrier; the band /
+   full-screen flashes are only a visibility aid sharing the same colours —
+   see src/overlay.js COLORS and DESIGN.md). Dark/light tint the glass with
+   the event colour; custom keeps the user's image as the surface and rings
+   it with the event colour instead. */
+.notification.dark.copy .notification-surface {
+  background: linear-gradient(rgba(255, 59, 48, 0.45), rgba(255, 59, 48, 0.45)), rgba(0, 0, 0, 0.5);
+}
+
+.notification.dark.clear .notification-surface {
+  background:
+    linear-gradient(rgba(10, 132, 255, 0.45), rgba(10, 132, 255, 0.45)), rgba(0, 0, 0, 0.5);
+}
+
+.notification.light.copy .notification-surface {
+  background:
+    linear-gradient(rgba(255, 59, 48, 0.35), rgba(255, 59, 48, 0.35)), rgba(255, 255, 255, 0.75);
+}
+
+.notification.light.clear .notification-surface {
+  background:
+    linear-gradient(rgba(10, 132, 255, 0.35), rgba(10, 132, 255, 0.35)), rgba(255, 255, 255, 0.75);
+}
+
+.notification.custom.copy .notification-surface {
+  box-shadow:
+    0 0 0 2px rgba(255, 59, 48, 0.9),
+    0 10px 32px rgba(0, 0, 0, 0.35);
+}
+
+.notification.custom.clear .notification-surface {
+  box-shadow:
+    0 0 0 2px rgba(10, 132, 255, 0.9),
+    0 10px 32px rgba(0, 0, 0, 0.35);
+}
+
 .notification .notification-content {
   display: flex;
   align-items: center;

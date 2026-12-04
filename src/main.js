@@ -140,6 +140,8 @@ function setIconKind(iconNode, kind) {
 function configureVisual(element, config, kind, customImageNode) {
   element.classList.remove("dark", "light", "custom");
   element.classList.add(config.theme);
+  element.classList.remove("copy", "clear");
+  element.classList.add(kind);
   updateCorner(element, config.corner);
 
   const usingCustom = config.theme === "custom";
@@ -206,6 +208,9 @@ function applyIdleState() {
   updateCorner(notification, state.activeConfig.corner);
   if (!state.activeConfig.toast) {
     if (state.hideTimer) clearTimeout(state.hideTimer);
+    // The handle is a neutral menu entry point, not a notification: strip
+    // the event colour so it never shows the last copy/clear tint.
+    notification.classList.remove("copy", "clear");
     notification.classList.remove("hidden");
     notification.classList.add("visible", "handle-only");
   } else if (notification.classList.contains("handle-only")) {
