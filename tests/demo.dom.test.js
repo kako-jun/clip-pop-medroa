@@ -1,12 +1,18 @@
-// Behavioural tests for demo/shell.js (Issue #10, C-4 DOM part + Q-(b)).
+// Behavioural tests for demo/shell.js (Issue #10, C-4 DOM part).
 // shell.js is a classic IIFE script (not a module), so it is evaluated
 // against the stub DOM via new Function with `document` injected — the same
 // loading technique settings-tabs.dom.test.js uses for src/main.js
 // functions. Demo panels are hidden via the `hidden` property/attribute
 // (not the .hidden class), so invariants are checked on `hidden`.
+//
+// NOT covered here: the placement of #all-off-note (direct child of
+// .settings-body, before the tablist, outside every panel). The stub DOM
+// has no real hierarchy, so a DOM test cannot guard that; the authoritative
+// guard is the static R-7 / R-7b tests in demo.static.test.js, which check
+// the real demo/index.html structure.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { StubElement, buildDemoTabDom, loadShellJs } from "./helpers.js";
+import { buildDemoTabDom, loadShellJs } from "./helpers.js";
 
 function assertDemoTabInvariants(tabs, panels, context) {
   const selected = tabs.filter((t) => t.getAttribute("aria-selected") === "true");
@@ -78,13 +84,4 @@ test("C-4: 対象外キーでは選択もフォーカスも preventDefault も�
     assert.equal(doc.activeElement, null, key);
     assert.equal(assertDemoTabInvariants(tabs, panels, `${key} 後`).getAttribute("id"), "tab-methods", key);
   }
-});
-
-test("Q-(b): #all-off-note はタブパネル外にあり、タブ切替で hidden 状態が変わらない", () => {
-  const { doc, tabs, panels } = setup();
-  const note = doc.register(new StubElement("p", { id: "all-off-note", class: "callout", role: "alert" }));
-  assert.equal(panels.includes(note), false, "警告はパネルではない");
-  for (const tab of tabs) tab.click();
-  assert.equal(note.hidden, false, "タブを一巡しても警告の表示状態は不変");
-  assertDemoTabInvariants(tabs, panels, "一巡後");
 });

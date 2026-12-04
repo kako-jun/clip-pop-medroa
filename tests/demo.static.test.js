@@ -185,6 +185,19 @@ test("R-3: demo の行ラベルが src の data-locale-key 順に対応する ja
   assert.equal(innerText(demoHtml, /<button[^>]*id="pick-clear"[^>]*>([\s\S]*?)<\/button>/), ja.get("clearImage"));
 });
 
+// ---------- R-8: all-off note text / toast messages from ja.yaml ----------
+test("R-8: #all-off-note 本文と app.js の MESSAGES が ja.yaml の allOffNote / copied / cleared と一致する", () => {
+  // R-2/R-3 と同じく、期待値は ja.yaml から引く（日本語リテラルを正本にしない）。
+  assert.equal(
+    innerText(demoHtml, /<p[^>]*id="all-off-note"[^>]*>([\s\S]*?)<\/p>/),
+    ja.get("allOffNote"),
+    "#all-off-note 本文は ja.allOffNote"
+  );
+  const messages = evalConst(demoAppJs, "MESSAGES");
+  assert.equal(messages.copy, ja.get("copied"), "MESSAGES.copy は ja.copied");
+  assert.equal(messages.clear, ja.get("cleared"), "MESSAGES.clear は ja.cleared");
+});
+
 // ---------- R-4: defaults ----------
 test("R-4: demo の初期状態 (checked/selected/value/表示ラベル) が src DEFAULTS 由来である", () => {
   // custom_images は src の DEFAULTS リテラルには存在しない (src では
@@ -251,6 +264,33 @@ test("R-6: スイッチ id 対応・テーマ値・表示位置の値と順序�
   assert.ok("disabled" in demoInput("preview-chars"), "preview-chars は初期 disabled");
 });
 
+// ---------- nesting-aware scan (for placement guards) ----------
+// tagsNamed は平坦なタグ一覧しか返さないため、「どの要素の子か」という
+// 配置の検証には祖先チェーン付きの走査が要る。空要素はスタックに積まない。
+const VOID_TAGS = new Set(["meta", "link", "input", "img", "br", "hr"]);
+function elementEntries(source) {
+  const entries = [];
+  const stack = [];
+  const re = /<(\/?)([a-zA-Z0-9-]+)([^>]*)>/g;
+  let m;
+  while ((m = re.exec(source)) !== null) {
+    const tag = m[2].toLowerCase();
+    if (m[1] === "/") {
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].tag === tag) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const entry = { tag, attrs: parseAttrs(m[0]), index: m.index, ancestors: [...stack] };
+    entries.push(entry);
+    if (!VOID_TAGS.has(tag) && !m[3].trimEnd().endsWith("/")) stack.push(entry);
+  }
+  return entries;
+}
+
 // ---------- R-7 / Q-(b) static ----------
 test("R-7/Q-(b): #all-off-note は tablist より前に1個だけ (role=alert)、プレビュー節はパネル後で .tab-panel を持たず、初期表示パネルは methods のみ", () => {
   const notes = tagsNamed(demoHtml, "p").filter((t) => t.attrs.id === "all-off-note");
@@ -265,6 +305,30 @@ test("R-7/Q-(b): #all-off-note は tablist より前に1個だけ (role=alert)�
   assert.equal(classListOf(preview[0].attrs).includes("tab-panel"), false);
   const visible = panels.filter((p) => !("hidden" in p.attrs));
   assert.deepEqual(visible.map((p) => p.attrs.id), ["panel-methods"], "初期表示は methods パネルのみ");
+});
+
+// ---------- R-7b / Q-(b) placement (authoritative guard) ----------
+// #all-off-note の「配置」の正本ガードはこの静的テストである。以前
+// demo.dom.test.js にあった Q-(b) DOM テストは、その場で作ったスタブ要素の
+// 性質を主張するだけで実 HTML の配置を守れていなかったため削除した
+// （DOM テストは shell.js のタブ挙動だけを担当する）。
+test("R-7b/Q-(b): #all-off-note は .settings-body の直接の子で tablist より前にあり、どのパネルの子でもない", () => {
+  const entries = elementEntries(demoHtml);
+  const notes = entries.filter((e) => e.attrs.id === "all-off-note");
+  assert.equal(notes.length, 1);
+  const note = notes[0];
+  const parent = note.ancestors[note.ancestors.length - 1];
+  assert.ok(parent, "#all-off-note に親要素がある");
+  assert.equal(parent.tag, "div");
+  assert.ok(classListOf(parent.attrs).includes("settings-body"), "直接の親は .settings-body");
+  assert.equal(
+    note.ancestors.some((a) => classListOf(a.attrs).includes("tab-panel")),
+    false,
+    "#all-off-note はどの .tab-panel の子でもない"
+  );
+  const tablist = entries.find((e) => e.attrs.role === "tablist");
+  assert.ok(tablist, "tablist がある");
+  assert.ok(note.index < tablist.index, "#all-off-note は tablist より前");
 });
 
 // ---------- S-1 / S-2 ----------
