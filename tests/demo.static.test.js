@@ -36,6 +36,7 @@ import {
   parseFlatYaml,
   parseAttrs,
   extractConst,
+  extractFunction,
 } from "./helpers.js";
 
 // UMD の demo/medroa-core.js は "type": "module" 配下では require できない
@@ -427,6 +428,43 @@ test("H-5: demo/*.js に console.log / console.debug が無い", () => {
   for (const rel of ["demo/shell.js", "demo/app.js", "demo/medroa-core.js"]) {
     assert.doesNotMatch(readRepoFile(rel), /console\.(log|debug)/, rel);
   }
+});
+
+// ---------- A-3: トーストのイベント色付けの src↔demo 同型性 ----------
+test("A-3 (T-13/T-14): demo configureToast の classList 操作列が src configureVisual と同型で、デモのプレビュー呼び出しは \"copy\" 固定", () => {
+  // テーマ/kind の付け替えは updateCorner までの操作列で比較する
+  // (それ以降は子要素の hidden 付け替えで src/demo の構造が異なる)。
+  const classOps = (body) => {
+    const head = body.slice(0, body.indexOf("updateCorner("));
+    return [...head.matchAll(/classList\.(remove|add)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2]})`);
+  };
+  const srcOps = classOps(extractFunction(mainJs, "configureVisual"));
+  const demoOps = classOps(extractFunction(demoAppJs, "configureToast"));
+  assert.deepEqual(demoOps, srcOps, "classList 操作列が src と同型");
+  // 並びの要点を明示する: テーマ付け替えの直後に remove("copy","clear") → add(kind)
+  const kindRemove = demoOps.indexOf('remove("copy", "clear")');
+  assert.ok(kindRemove > 0, 'remove("copy", "clear") がある');
+  assert.match(demoOps[kindRemove - 1], /^add\(/, "kind 除去はテーマ add の直後");
+  assert.match(demoOps[kindRemove + 1], /^add\(kind\)$/, "kind 除去の直後は add(kind)");
+  // T-14: デモのプレビュー呼び出しは src と同じく "copy" 固定
+  const previewCalls = [...demoAppJs.matchAll(/configureToast\(previewNode, [^)]*\)/g)].map(
+    (m) => m[0]
+  );
+  assert.deepEqual(previewCalls, ['configureToast(previewNode, "copy", previewNodes)']);
+});
+
+// ---------- T-15(a): 試し打ちボタンの結線 ----------
+test('T-15(a): try-copy / try-clear ボタンが fire("copy") / fire("clear") に結線されている', () => {
+  assert.match(
+    demoAppJs,
+    /\$\("try-copy"\)\.addEventListener\("click", \(\) => fire\("copy"\)\)/,
+    'try-copy → fire("copy")'
+  );
+  assert.match(
+    demoAppJs,
+    /\$\("try-clear"\)\.addEventListener\("click", \(\) => fire\("clear"\)\)/,
+    'try-clear → fire("clear")'
+  );
 });
 
 // ---------- Q-(a) ----------

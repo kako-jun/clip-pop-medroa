@@ -12,7 +12,14 @@
 // the real demo/index.html structure.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildDemoTabDom, loadShellJs } from "./helpers.js";
+import {
+  buildDemoTabDom,
+  loadShellJs,
+  StubElement,
+  extractFunction,
+  extractConst,
+  demoAppJs,
+} from "./helpers.js";
 
 function assertDemoTabInvariants(tabs, panels, context) {
   const selected = tabs.filter((t) => t.getAttribute("aria-selected") === "true");
@@ -74,6 +81,37 @@ test("C-4: Home で先頭タブ、End で末尾タブへ移動する", () => {
   assert.equal(event.defaultPrevented, true);
   assert.equal(assertDemoTabInvariants(tabs, panels, "Home 後").getAttribute("id"), "tab-methods");
   assert.equal(doc.activeElement, tabs[0]);
+});
+
+// ---------- T-15(b): demo configureToast 単体の抽出評価 ----------
+// fire() 全体の DOM 起動はしない (スタブ拡張が不釣り合いなため)。代わりに
+// configureToast だけを抽出し、依存 (config / imageData / updateCorner /
+// MESSAGES) を注入して kind 切替を検証する。
+test("T-15(b): demo configureToast は copy→clear の切替で前イベントの kind クラスを残さない", () => {
+  const code = [
+    extractConst(demoAppJs, "MESSAGES"),
+    extractFunction(demoAppJs, "updateCorner"),
+    extractFunction(demoAppJs, "configureToast"),
+    "return { configureToast };",
+  ].join("\n");
+  const config = { theme: "dark", corner: "bottom_right" };
+  const imageData = { copy: "", clear: "" };
+  const factory = new Function("config", "imageData", code);
+  const { configureToast } = factory(config, imageData);
+  const node = new StubElement("div", { class: "notification" });
+  const nodes = {
+    icon: new StubElement("span", { class: "icon" }),
+    message: new StubElement("span", { class: "message" }),
+    image: new StubElement("img", { class: "custom-image" }),
+  };
+  assert.equal(configureToast(node, "copy", nodes), true);
+  assert.ok(node.classList.contains("dark") && node.classList.contains("copy"));
+  assert.equal(node.classList.contains("clear"), false);
+  assert.equal(configureToast(node, "clear", nodes), true);
+  assert.ok(node.classList.contains("clear"), "clear が付く");
+  assert.equal(node.classList.contains("copy"), false, "copy は残らない");
+  assert.equal(nodes.icon.getAttribute("data-icon"), "clear");
+  assert.equal(nodes.message.textContent, "消去しました。");
 });
 
 test("C-4: 対象外キーでは選択もフォーカスも preventDefault も起きない", () => {
