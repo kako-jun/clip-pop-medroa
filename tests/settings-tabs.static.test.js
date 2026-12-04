@@ -73,9 +73,9 @@ test("プレビュー節と #all-off-note はタブパネル外にあり .tab-pa
 });
 
 test("変更ファイルが prettier --check を通る", () => {
-  // DESIGN.md is excluded: it was already not prettier-formatted before #8
-  // (verified against the parent commit) and is outside the repo lint scope
-  // (lint:frontend covers src/**/*.{js,html,css,json} only).
+  // DESIGN.md is not part of this check: the repo lint scope
+  // (lint:frontend) covers src/**/*.{js,html,css,json} only, and DESIGN.md
+  // is outside that scope.
   const files = [
     "src/index.html",
     "src/main.js",
