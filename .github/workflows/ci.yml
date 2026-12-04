@@ -59,7 +59,7 @@ jobs:
         run: npm ci
 
       - name: Prettier check
-        run: npx prettier --check "src/**/*.{js,html,css,json}"
+        run: npx prettier --check "frontend/**/*.{js,html,css,json}"
 
       - name: Frontend tests
         run: npm test

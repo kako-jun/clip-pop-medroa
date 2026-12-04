@@ -1,5 +1,5 @@
-// Static tests for the settings tabs (Issue #8): structure of src/index.html,
-// rules in src/styles.css, locale files, and DESIGN.md consistency.
+// Static tests for the settings tabs (Issue #8): structure of frontend/index.html,
+// rules in frontend/styles.css, locale files, and DESIGN.md consistency.
 // Everything here uses only the Node standard library, except the prettier
 // test below: it shells out to node_modules/.bin/prettier, so it needs
 // `npm ci` first and skips itself (with a reason) when the binary is absent.
@@ -79,12 +79,12 @@ test("プレビュー節と #all-off-note はタブパネル外にあり .tab-pa
 
 test("変更ファイルが prettier --check を通る", (t) => {
   // DESIGN.md is not part of this check: the repo lint scope
-  // (lint:frontend) covers src/**/*.{js,html,css,json} only, and DESIGN.md
+  // (lint:frontend) covers frontend/**/*.{js,html,css,json} only, and DESIGN.md
   // is outside that scope.
   const files = [
-    "src/index.html",
-    "src/main.js",
-    "src/styles.css",
+    "frontend/index.html",
+    "frontend/main.js",
+    "frontend/styles.css",
     "src-tauri/resources/locales/ja.yaml",
     "src-tauri/resources/locales/en.yaml",
   ];
@@ -233,8 +233,8 @@ test("選択中タブの体裁が DESIGN.md 規定 (地 0.22 / 600 / 枠 0.4 1px
   assert.equal(rules.get(".settings-tab")?.["font-size"], "0.8rem");
 });
 
-test("src/main.js の console.* 呼出は既存の許容リスト以外に無い", () => {
-  // Judged from the current src/main.js only (no git history / diff).
+test("frontend/main.js の console.* 呼出は既存の許容リスト以外に無い", () => {
+  // Judged from the current frontend/main.js only (no git history / diff).
   // The five calls below are the pre-existing error/fallback logging in
   // main.js (verified by reading the current file); anything else — in
   // particular new debug output such as console.log — fails this test.
@@ -309,7 +309,7 @@ test("DESIGN.md の数値・記述が styles.css / index.html の実値と一致
   assert.match(designMd, /色の主役は右下のトースト/, "色の主役はトースト");
   assert.match(designMd, /視認性の補助/, "帯・全画面は視認性の補助");
   assert.match(designMd, /色の主役ではない/, "帯・全画面は色の主役ではない");
-  assert.match(designMd, /帯・全画面の色は `src\/overlay\.js` の `COLORS` が正本/);
+  assert.match(designMd, /帯・全画面の色は `frontend\/overlay\.js` の `COLORS` が正本/);
   assert.match(designMd, /ハンドルは通知ではないので\*\*無色（中立）\*\*/);
   assert.match(designMd, /handle-only に入るとき kind クラスを外して保証する/);
   assert.match(designMd, /`rgba\(0,0,0,0\.35\)` の小さなハンドル/);
@@ -321,7 +321,7 @@ test("DESIGN.md の数値・記述が styles.css / index.html の実値と一致
 });
 
 // ---------- トーストのイベント色付け (copy=赤 / clear=青) ----------
-// 期待値の正本は3つとも実装外から導出する: RGB は src/overlay.js の
+// 期待値の正本は3つとも実装外から導出する: RGB は frontend/overlay.js の
 // COLORS (overlayColors)、α は DESIGN.md §2/§4 の記述、土台色は
 // styles.css の土台規則そのもの。styles.css に色リテラルを写経しない。
 
@@ -433,7 +433,7 @@ test("T-5/T-18: イベント色の6規則が揃い各規則は正しいプロパ
 });
 
 test("S-1: handle-only 上書き2規則は中立値を持ち、kind 規則と同等以上の詳細度で後方にある (CSS でも handle-only が優先される)", () => {
-  const cssText = readRepoFile("src/styles.css");
+  const cssText = readRepoFile("frontend/styles.css");
   // 詳細度は [classLike, element] の辞書式比較で「同等以上」を判定する。
   const ge = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1]);
   for (const kind of EVENT_KINDS) {
@@ -454,7 +454,7 @@ test("S-1: handle-only 上書き2規則は中立値を持ち、kind 規則と同
       );
     }
   }
-  // demo/settings.css は S-1/S-2 (demo.static.test.js) で src/styles.css と
+  // demo/settings.css は S-1/S-2 (demo.static.test.js) で frontend/styles.css と
   // バイト同一が固定されているため、この検証はデモ側にもそのまま及ぶ。
 });
 

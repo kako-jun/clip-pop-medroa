@@ -1,5 +1,5 @@
 // Static tests for the browser demo (Issue #10): demo/ shell sharing,
-// src↔demo structural/default parity, demo/settings.css copy integrity,
+// frontend↔demo structural/default parity, demo/settings.css copy integrity,
 // and demo hygiene (no external resources, no debug output).
 //
 // NOT covered by this repo's tests (declared here so the gap is explicit):
@@ -49,7 +49,7 @@ new Function("module", "exports", "self", readRepoFile("demo/medroa-core.js"))(
 );
 const core = coreModule.exports;
 const ja = parseFlatYaml(readRepoFile("src-tauri/resources/locales/ja.yaml"));
-const srcCss = readRepoFile("src/styles.css");
+const srcCss = readRepoFile("frontend/styles.css");
 
 function evalConst(source, name) {
   const decl = extractConst(source, name);
@@ -73,7 +73,7 @@ function demoInput(id) {
 }
 function srcInput(id) {
   const t = tagsNamed(srcHtml, "input").find((x) => x.attrs.id === id);
-  assert.ok(t, `src に input#${id} がある`);
+  assert.ok(t, `frontend に input#${id} がある`);
   return t.attrs;
 }
 
@@ -121,7 +121,7 @@ test("C-4(静的): shell.js は .settings-tab[data-tab-target] を対象に aria
 });
 
 // ---------- R-1: tab structure mirrors src ----------
-test("R-1: demo のタブ構造 (4タブ/4パネル, target・aria の 1対1) が src と一致する", () => {
+test("R-1: demo のタブ構造 (4タブ/4パネル, target・aria の 1対1) が frontend と一致する", () => {
   const tabs = demoTabTags();
   const panels = demoPanelTags();
   assert.equal(tabs.length, 4);
@@ -150,7 +150,7 @@ test("R-2: demo のタブラベルと tablist aria-label は ja.yaml の section
   assert.deepEqual([...srcKeys].sort(), ["sectionEvents", "sectionFlash", "sectionMethods", "sectionToast"]);
   const demoTabs = demoTabTags();
   srcKeys.forEach((key, i) => {
-    // src のタブ順と demo のタブ順は同じ並び (R-1) なので位置で対応付ける。
+    // frontend のタブ順と demo のタブ順は同じ並び (R-1) なので位置で対応付ける。
     const label = innerText(demoHtml, new RegExp(`<button[^>]*id="${demoTabs[i].attrs.id}"[^>]*>([\\s\\S]*?)</button>`));
     assert.equal(label, ja.get(key), `タブ ${key} のラベル`);
   });
@@ -159,17 +159,17 @@ test("R-2: demo のタブラベルと tablist aria-label は ja.yaml の section
 });
 
 // ---------- R-3: row labels from ja.yaml ----------
-test("R-3: demo の行ラベルが src の data-locale-key 順に対応する ja.yaml 値と一致する", () => {
-  // src の .row-label が参照するキーを文書順に集め、demo の .row-label
+test("R-3: demo の行ラベルが frontend の data-locale-key 順に対応する ja.yaml 値と一致する", () => {
+  // frontend の .row-label が参照するキーを文書順に集め、demo の .row-label
   // テキストと 1対1 で突き合わせる (日本語リテラルを正本にしない)。
   const srcKeys = [...srcHtml.matchAll(/class="row-label"[^>]*data-locale-key="([^"]+)"/g)].map((m) => m[1]);
-  // src では data-locale-key が class より前に来る行ラベルもあるため両順序を拾う
+  // frontend では data-locale-key が class より前に来る行ラベルもあるため両順序を拾う
   const srcKeysAlt = [...srcHtml.matchAll(/data-locale-key="([^"]+)"[^>]*class="row-label"|class="row-label"[^>]*data-locale-key="([^"]+)"/g)]
     .map((m) => m[1] || m[2]);
   const keys = srcKeysAlt.length >= srcKeys.length ? srcKeysAlt : srcKeys;
-  assert.ok(keys.length >= 15, `src の行ラベルキーを拾えている (${keys.length})`);
+  assert.ok(keys.length >= 15, `frontend の行ラベルキーを拾えている (${keys.length})`);
   const demoLabels = [...demoHtml.matchAll(/class="row-label"[^>]*>([^<]*)</g)].map((m) => m[1].trim());
-  assert.equal(demoLabels.length, keys.length, "行ラベルの個数が src と一致する");
+  assert.equal(demoLabels.length, keys.length, "行ラベルの個数が frontend と一致する");
   // デモ固有の補足 (括弧書き等) を許す場合はここに明示する。現行 demo の
   // 行ラベルはすべて locale 値そのもので、補足は無い。
   const ALLOWED_SUPPLEMENTS = [];
@@ -200,10 +200,10 @@ test("R-8: #all-off-note 本文と app.js の MESSAGES が ja.yaml の allOffNot
 });
 
 // ---------- R-4: defaults ----------
-test("R-4: demo の初期状態 (checked/selected/value/表示ラベル) が src DEFAULTS 由来である", () => {
-  // custom_images は src の DEFAULTS リテラルには存在しない (src では
+test("R-4: demo の初期状態 (checked/selected/value/表示ラベル) が frontend DEFAULTS 由来である", () => {
+  // custom_images は frontend の DEFAULTS リテラルには存在しない (frontend では
   // normalizeConfig / hydrate 側で補われる) ため、DEFAULTS 比較の対象外。
-  assert.equal("custom_images" in srcDefaults, false, "前提: src DEFAULTS に custom_images は無い");
+  assert.equal("custom_images" in srcDefaults, false, "前提: frontend DEFAULTS に custom_images は無い");
   const switchIds = { toast: "toast", edge_band: "edge-band", screen_flash: "screen-flash", notify_on_copy: "notify-copy", notify_on_clear: "notify-clear", show_preview: "show-preview" };
   for (const [key, id] of Object.entries(switchIds)) {
     const attrs = demoInput(id);
@@ -231,7 +231,7 @@ test("R-4: demo の初期状態 (checked/selected/value/表示ラベル) が src
 });
 
 // ---------- R-5: range attributes ----------
-test("R-5: range の min/max/step が src と demo で一致し demo コア RANGES (% は /100) とも整合する", () => {
+test("R-5: range の min/max/step が frontend と demo で一致し demo コア RANGES (% は /100) とも整合する", () => {
   const ids = ["display-seconds", "preview-chars", "flash-ms", "band-width", "band-opacity", "screen-opacity"];
   for (const id of ids) {
     const s = srcInput(id);
@@ -250,7 +250,7 @@ test("R-5: range の min/max/step が src と demo で一致し demo コア RANG
 });
 
 // ---------- R-6: switch ids / theme / corner / preview-chars disabled ----------
-test("R-6: スイッチ id 対応・テーマ値・表示位置の値と順序が src と一致し preview-chars は初期 disabled", () => {
+test("R-6: スイッチ id 対応・テーマ値・表示位置の値と順序が frontend と一致し preview-chars は初期 disabled", () => {
   const srcSwitchIds = [...extractConst(mainJs, "SWITCHES").matchAll(/document\.getElementById\("([^"]+)"\)/g)].map((m) => m[1]).sort();
   const demoSwitchIds = tagsNamed(demoHtml, "input").filter((t) => classListOf(t.attrs).includes("switch")).map((t) => t.attrs.id).sort();
   assert.deepEqual(demoSwitchIds, srcSwitchIds);
@@ -339,11 +339,11 @@ test("R-7b/Q-(b): #all-off-note は .settings-body の直接の子で tablist �
 
 // ---------- S-1 / S-2 ----------
 // T-12 (デモ CSS の同一性) は新規テストを設けず、この S-1/S-2 が担う。
-test("S-1/S-2: demo/settings.css は先頭3行コメントを除き src/styles.css とバイト同一で .demo- セレクタを含まない", () => {
+test("S-1/S-2: demo/settings.css は先頭3行コメントを除き frontend/styles.css とバイト同一で .demo- セレクタを含まない", () => {
   const lines = demoSettingsCss.split("\n");
   assert.ok(lines[0].startsWith("/* コピー:"), "1行目はコピー注記コメントで始まる");
   assert.ok(lines[2].trimEnd().endsWith("*/"), "コメントは3行目で閉じる");
-  assert.equal(lines.slice(3).join("\n"), srcCss, "4行目以降が src/styles.css とバイト同一");
+  assert.equal(lines.slice(3).join("\n"), srcCss, "4行目以降が frontend/styles.css とバイト同一");
   assert.doesNotMatch(demoSettingsCss, /\.demo-/, "settings.css に .demo- セレクタが無い");
 });
 
@@ -431,17 +431,17 @@ test("H-5: demo/*.js に console.log / console.debug が無い", () => {
   }
 });
 
-// ---------- A-3: トーストのイベント色付けの src↔demo 同型性 ----------
-test("A-3 (T-13/T-14): demo configureToast の classList 操作列が src configureVisual と同型で、デモのプレビュー呼び出しは \"copy\" 固定", () => {
+// ---------- A-3: トーストのイベント色付けの frontend↔demo 同型性 ----------
+test("A-3 (T-13/T-14): demo configureToast の classList 操作列が frontend configureVisual と同型で、デモのプレビュー呼び出しは \"copy\" 固定", () => {
   // テーマ/kind の付け替えは updateCorner までの操作列で比較する
-  // (それ以降は子要素の hidden 付け替えで src/demo の構造が異なる)。
+  // (それ以降は子要素の hidden 付け替えで frontend/demo の構造が異なる)。
   const classOps = (body) => {
     const head = body.slice(0, body.indexOf("updateCorner("));
     return [...head.matchAll(/classList\.(remove|add)\(([^)]*)\)/g)].map((m) => `${m[1]}(${m[2]})`);
   };
   const srcOps = classOps(extractFunction(mainJs, "configureVisual"));
   const demoOps = classOps(extractFunction(demoAppJs, "configureToast"));
-  assert.deepEqual(demoOps, srcOps, "classList 操作列が src と同型");
+  assert.deepEqual(demoOps, srcOps, "classList 操作列が frontend と同型");
   // 並びの要点を明示する: テーマ付け替えの直後に remove("copy","clear")、
   // その後は M-1 の新順序で 除去 → updateCorner → (早期 return を挟み)
   // N-1 ガード付きで add(kind) となる。head の操作列 (updateCorner まで)
@@ -458,7 +458,7 @@ test("A-3 (T-13/T-14): demo configureToast の classList 操作列が src config
     addAt: body.indexOf("classList.add(kind)"),
   });
   for (const [label, body] of [
-    ["src configureVisual", extractFunction(mainJs, "configureVisual")],
+    ["frontend configureVisual", extractFunction(mainJs, "configureVisual")],
     ["demo configureToast", extractFunction(demoAppJs, "configureToast")],
   ]) {
     const o = orderOf(body);
@@ -467,7 +467,7 @@ test("A-3 (T-13/T-14): demo configureToast の classList 操作列が src config
     assert.ok(o.cornerAt < o.returnAt, `${label}: updateCorner の後に早期 return (描画しない経路) がある`);
     assert.ok(o.returnAt < o.guardAt && o.guardAt < o.addAt, `${label}: 早期 return の後、copy/clear ガードを経て add(kind)`);
   }
-  // T-14: デモのプレビュー呼び出しは src と同じく "copy" 固定
+  // T-14: デモのプレビュー呼び出しは frontend と同じく "copy" 固定
   const previewCalls = [...demoAppJs.matchAll(/configureToast\(previewNode, [^)]*\)/g)].map(
     (m) => m[0]
   );

@@ -4,7 +4,7 @@
   "productName": "Clip Pop Medroa",
   "version": "0.1.0",
   "build": {
-    "frontendDist": "../src"
+    "frontendDist": "../frontend"
   },
   "bundle": {
     "active": true,

@@ -1,7 +1,7 @@
 // Unit tests for demo/medroa-core.js (Issue #10), imported directly via its
-// UMD export. Expected values are derived from src (main.js DEFAULTS /
+// UMD export. Expected values are derived from frontend (main.js DEFAULTS /
 // markup, overlay.js COLORS, ja locale is not needed here) — not hardcoded
-// copies — so a src change that the demo fails to follow turns red here.
+// copies — so a frontend change that the demo fails to follow turns red here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -32,7 +32,7 @@ function evalConst(source, name) {
 const srcDefaults = evalConst(mainJs, "DEFAULTS");
 
 // ---------- M-1 ----------
-test("M-1: コア DEFAULTS は src DEFAULTS の全キーと一致し demo 専用 custom_images が加わる", () => {
+test("M-1: コア DEFAULTS は frontend DEFAULTS の全キーと一致し demo 専用 custom_images が加わる", () => {
   for (const [key, value] of Object.entries(srcDefaults)) {
     assert.deepEqual(core.DEFAULTS[key], value, `DEFAULTS.${key}`);
   }
@@ -40,14 +40,14 @@ test("M-1: コア DEFAULTS は src DEFAULTS の全キーと一致し demo 専用
   assert.deepEqual(
     Object.keys(core.DEFAULTS).sort(),
     [...Object.keys(srcDefaults), "custom_images"].sort(),
-    "コア DEFAULTS のキーは src + custom_images のみ"
+    "コア DEFAULTS のキーは frontend + custom_images のみ"
   );
   const srcThemeValues = tagsNamed(srcHtml, "input").filter((t) => t.attrs.name === "theme").map((t) => t.attrs.value);
-  assert.deepEqual(core.THEMES, srcThemeValues, "THEMES は src のテーマラジオ値");
+  assert.deepEqual(core.THEMES, srcThemeValues, "THEMES は frontend のテーマラジオ値");
   const srcCornerValues = tagsNamed(srcHtml, "option").map((o) => o.attrs.value);
-  assert.deepEqual(core.CORNERS, srcCornerValues, "CORNERS は src の表示位置 option 値と順序");
+  assert.deepEqual(core.CORNERS, srcCornerValues, "CORNERS は frontend の表示位置 option 値と順序");
   const srcSwitchKeys = [...extractConst(mainJs, "SWITCHES").matchAll(/^\s*([a-z_]+):/gm)].map((m) => m[1]);
-  assert.deepEqual([...core.SWITCH_KEYS].sort(), [...srcSwitchKeys].sort(), "SWITCH_KEYS は src SWITCHES のキー集合");
+  assert.deepEqual([...core.SWITCH_KEYS].sort(), [...srcSwitchKeys].sort(), "SWITCH_KEYS は frontend SWITCHES のキー集合");
 });
 
 // ---------- M-2 ----------
@@ -75,7 +75,7 @@ test("M-3: RANGES の各キーでクランプされ、文字列数値は数値�
   assert.deepEqual(core.RANGES.find((r) => r[0] === "edge_band_opacity").slice(1), [0.05, 0.8], "% 範囲: 帯 0.05..0.8");
   assert.deepEqual(core.RANGES.find((r) => r[0] === "screen_flash_opacity").slice(1), [0.05, 0.5], "% 範囲: 画面 0.05..0.5");
   // 現行仕様として固定: コアは丸めない (flash_ms 433 は 433 のまま)。
-  // src/main.js の normalizeConfig もスライダー値の丸めはしないが、UI 側は
+  // frontend/main.js の normalizeConfig もスライダー値の丸めはしないが、UI 側は
   // step=50 のため 433 は到達しない。範囲の正本は README の設定リファレンス
   // であり、丸めない現行挙動を設計判断としてここに固定する。
   assert.equal(core.normalizeConfig({ flash_ms: 433 }).flash_ms, 433, "丸めなし: 433 は 433");
@@ -102,7 +102,7 @@ test("M-5: isAllOff の真理値表 (methods 全オフ / events 全オフ / ど�
   // 「どれか1つオン → false」は各グループ内での話: もう一方のグループが
   // 満たされている前提で、対象グループのスイッチを1つだけオンにすれば
   // 警告は消える。両グループとも全オフの状態から片方だけ1つオンにしても
-  // 警告は残る (src の DT-3 と同じ OR 仕様) ことも併せて固定する。
+  // 警告は残る (frontend の DT-3 と同じ OR 仕様) ことも併せて固定する。
   for (const key of ["toast", "edge_band", "screen_flash"]) {
     const cfg = { toast: false, edge_band: false, screen_flash: false, notify_on_copy: true, notify_on_clear: false, [key]: true };
     assert.equal(core.isAllOff(cfg), false, `methods の ${key} だけオン → false`);
@@ -142,7 +142,7 @@ test("M-7: truncatePreview は空白を畳み、ちょうど limit では省略�
 });
 
 // ---------- M-8 ----------
-test("M-8: FLASH_COLORS は src/overlay.js の COLORS 由来で flashKeyframes は毎回新しい配列を返す", () => {
+test("M-8: FLASH_COLORS は frontend/overlay.js の COLORS 由来で flashKeyframes は毎回新しい配列を返す", () => {
   const derived = overlayColors();
   assert.deepEqual(core.FLASH_COLORS, derived, "FLASH_COLORS は overlay.js COLORS と一致");
   assert.deepEqual(core.flashKeyframes(0.35), [{ opacity: 0 }, { opacity: 0.35, offset: 0.3 }, { opacity: 0 }]);

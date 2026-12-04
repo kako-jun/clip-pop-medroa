@@ -1,7 +1,7 @@
 // Behavioural tests for demo/shell.js (Issue #10, C-4 DOM part).
 // shell.js is a classic IIFE script (not a module), so it is evaluated
 // against the stub DOM via new Function with `document` injected — the same
-// loading technique settings-tabs.dom.test.js uses for src/main.js
+// loading technique settings-tabs.dom.test.js uses for frontend/main.js
 // functions. Demo panels are hidden via the `hidden` property/attribute
 // (not the .hidden class), so invariants are checked on `hidden`.
 //

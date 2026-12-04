@@ -1,5 +1,5 @@
-/* コピー: このファイルは src/styles.css のコピーです（本物の設定画面の見た目をそのまま使うため）。
- * 本体（src/styles.css）を直したら、このコピーも追随させてください。
+/* コピー: このファイルは frontend/styles.css のコピーです（本物の設定画面の見た目をそのまま使うため）。
+ * 本体（frontend/styles.css）を直したら、このコピーも追随させてください。
  * デモへの埋め込みに必要な調整はこのファイルを書き換えず、demo/app.css 側の上書きで行います。 */
 :root {
   font-family:
@@ -82,7 +82,7 @@ body {
 
 /* Event colours on the toast itself (the primary colour carrier; the band /
    full-screen flashes are only a visibility aid sharing the same colours —
-   see src/overlay.js COLORS and DESIGN.md). Dark/light tint the glass with
+   see frontend/overlay.js COLORS and DESIGN.md). Dark/light tint the glass with
    the event colour; custom keeps the user's image as the surface and rings
    it with the event colour instead. */
 .notification.dark.copy .notification-surface {
