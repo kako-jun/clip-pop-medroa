@@ -253,13 +253,21 @@
     if (stageToast.classList.contains("visible")) scheduleToastHide();
   });
 
+  // 要素ごとに進行中のフラッシュを覚え、再発火時は前のものを打ち切る
+  // （src/overlay.js の current.cancel() と同じ。再発火でアニメーションが重ならない）。
+  const flashAnimations = new Map();
   function flash(el, opacity) {
     // src/overlay.js と同じ: 30% 地点がピークの 1 回だけ（連続点滅はしない）
-    el.animate(flashKeyframes(opacity), {
-      duration: config.flash_ms,
-      easing: "ease-in-out",
-      fill: "none",
-    });
+    const current = flashAnimations.get(el);
+    if (current) current.cancel();
+    flashAnimations.set(
+      el,
+      el.animate(flashKeyframes(opacity), {
+        duration: config.flash_ms,
+        easing: "ease-in-out",
+        fill: "none",
+      })
+    );
   }
 
   function fire(kind) {
