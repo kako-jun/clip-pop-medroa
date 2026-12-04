@@ -78,15 +78,19 @@
   function configureToast(node, kind, nodes) {
     node.classList.remove("dark", "light", "custom");
     node.classList.add(config.theme);
+    node.classList.remove("copy", "clear");
     updateCorner(node, config.corner);
+    if (config.theme === "custom" && !imageData[kind]) {
+      nodes.icon.classList.add("hidden");
+      nodes.message.classList.add("hidden");
+      nodes.image.classList.add("hidden");
+      return false;
+    }
+    if (kind === "copy" || kind === "clear") {
+      node.classList.add(kind);
+    }
     if (config.theme === "custom") {
       const data = imageData[kind];
-      if (!data) {
-        nodes.icon.classList.add("hidden");
-        nodes.message.classList.add("hidden");
-        nodes.image.classList.add("hidden");
-        return false;
-      }
       nodes.image.src = data;
       nodes.image.classList.remove("hidden");
       nodes.icon.classList.add("hidden");
@@ -96,8 +100,10 @@
     nodes.image.classList.add("hidden");
     nodes.icon.classList.remove("hidden");
     nodes.message.classList.remove("hidden");
-    nodes.icon.setAttribute("data-icon", kind);
-    nodes.message.textContent = MESSAGES[kind];
+    // 未知の kind は src の setIconKind と同じく "copy" にフォールバックする
+    const safeKind = kind === "copy" || kind === "clear" ? kind : "copy";
+    nodes.icon.setAttribute("data-icon", safeKind);
+    nodes.message.textContent = MESSAGES[safeKind];
     return true;
   }
 

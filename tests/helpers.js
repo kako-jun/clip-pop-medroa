@@ -22,6 +22,15 @@ export const demoShellCss = readRepoFile("demo/shell.css");
 export const demoAppJs = readRepoFile("demo/app.js");
 export const demoAppCss = readRepoFile("demo/app.css");
 export const demoSettingsCss = readRepoFile("demo/settings.css");
+export const overlayJs = readRepoFile("src/overlay.js");
+
+// Parse the COLORS table from src/overlay.js (the canonical event colours:
+// copy = red, clear = blue, RGB only — no alpha). Shared by demo-core M-8
+// and the toast colour-coding tests so the parsing regex lives in one place.
+export function overlayColors() {
+  const block = overlayJs.match(/const COLORS = \{([\s\S]*?)\};/)[1];
+  return Object.fromEntries([...block.matchAll(/(\w+):\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]));
+}
 
 export function demoTabTags() {
   return tagsNamed(demoHtml, "button").filter((t) => classListOf(t.attrs).includes("settings-tab"));
@@ -387,6 +396,13 @@ export class StubElement {
         this.dataset[prop] = value;
       }
     }
+  }
+
+  // configureVisual (src/main.js) probes element.querySelector(".icon") etc.
+  // and falls back to the module-level nodes when it finds nothing, so the
+  // stub answers null (no descendants) instead of being undefined.
+  querySelector() {
+    return null;
   }
 
   getAttribute(name) {

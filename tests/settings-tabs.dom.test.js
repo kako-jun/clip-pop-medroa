@@ -3,7 +3,14 @@
 // initSettingsTabs / updateAllOffNote code extracted from src/main.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { StubElement, buildTabDom, loadMainFunctions, loadSettingsButtons } from "./helpers.js";
+import {
+  StubElement,
+  buildTabDom,
+  loadMainFunctions,
+  loadSettingsButtons,
+  extractFunction,
+  mainJs,
+} from "./helpers.js";
 
 // DT-4 invariants: exactly one selected tab (tabIndex 0), exactly one visible
 // panel, and the visible panel is the selected tab's target.
@@ -457,6 +464,209 @@ test("タブの保持（実クリック経路）: open-settings ボタンの実�
     "pendingConfig は activeConfig の clone で同一参照でない"
   );
   assert.deepEqual(calls.toggleMenu, [[false]], "toggleMenu(false) でメニューが閉じられる");
+});
+
+// --- トーストのイベント色付け (configureVisual / applyIdleState) ---
+// configureVisual は element.querySelector(...) で子要素を探し、見つからな
+// ければモジュールレベルの iconEl / messageEl にフォールバックする。
+// StubElement.querySelector は null を返す (helpers.js) ため、注入した
+// iconEl / messageEl スタブが使われる経路をそのまま検証できる。
+
+function loadConfigureVisual() {
+  const iconEl = new StubElement("span", { class: "icon" });
+  const messageEl = new StubElement("span", { class: "message" });
+  const code = [
+    extractFunction(mainJs, "updateCorner"),
+    extractFunction(mainJs, "configureVisual"),
+    "return { configureVisual };",
+  ].join("\n");
+  const factory = new Function(
+    "t",
+    "setIconKind",
+    "convertFileSrc",
+    "iconEl",
+    "messageEl",
+    code
+  );
+  const { configureVisual } = factory(
+    (_key, fallback) => fallback,
+    () => {},
+    (p) => p,
+    iconEl,
+    messageEl
+  );
+  return { configureVisual, iconEl, messageEl };
+}
+
+const toastConfig = (theme) => ({
+  theme,
+  corner: "bottom_right",
+  custom_images: { copy: "", clear: "" },
+});
+
+test("T-7: configureVisual は copy→clear / clear→copy の双方向で前イベントの kind クラスを残さない", () => {
+  const { configureVisual } = loadConfigureVisual();
+  const el = new StubElement("div", { class: "notification" });
+  const img = new StubElement("img", { class: "custom-image" });
+  assert.equal(configureVisual(el, toastConfig("dark"), "copy", img), true);
+  assert.ok(el.classList.contains("dark") && el.classList.contains("copy"));
+  assert.equal(el.classList.contains("clear"), false);
+  assert.equal(configureVisual(el, toastConfig("dark"), "clear", img), true);
+  assert.ok(el.classList.contains("clear"), "clear が付く");
+  assert.equal(el.classList.contains("copy"), false, "copy は残らない");
+  assert.equal(configureVisual(el, toastConfig("dark"), "copy", img), true);
+  assert.ok(el.classList.contains("copy"), "copy が付く");
+  assert.equal(el.classList.contains("clear"), false, "clear は残らない");
+});
+
+test("S-2/T-7(light): light テーマでも kind が付け替わり、dark→light のテーマ切替を跨いでも前イベント・前テーマが残らない", () => {
+  const { configureVisual } = loadConfigureVisual();
+  const el = new StubElement("div", { class: "notification" });
+  const img = new StubElement("img", { class: "custom-image" });
+  assert.equal(configureVisual(el, toastConfig("dark"), "copy", img), true);
+  assert.ok(el.classList.contains("dark") && el.classList.contains("copy"));
+  assert.equal(configureVisual(el, toastConfig("light"), "clear", img), true);
+  assert.ok(el.classList.contains("light"), "light が付く");
+  assert.equal(el.classList.contains("dark"), false, "前テーマ dark は残らない");
+  assert.ok(el.classList.contains("clear"), "clear が付く");
+  assert.equal(el.classList.contains("copy"), false, "前イベントの copy は残らない");
+  assert.equal(configureVisual(el, toastConfig("light"), "copy", img), true);
+  assert.ok(el.classList.contains("light") && el.classList.contains("copy"), "light のまま copy に付け替わる");
+  assert.equal(el.classList.contains("clear"), false, "前イベントの clear は残らない");
+});
+
+test("T-11: custom＋画像なしで false を返す場合は kind クラスを付けず、事前の kind は除去される (M-1 の新順序の固定)", () => {
+  const { configureVisual } = loadConfigureVisual();
+  const el = new StubElement("div", { class: "notification dark copy" });
+  const img = new StubElement("img", { class: "custom-image" });
+  const rendered = configureVisual(el, toastConfig("custom"), "clear", img);
+  assert.equal(rendered, false, "画像なし custom は描画しない");
+  assert.ok(el.classList.contains("custom"), "テーマ付け替えは起きている");
+  // M-1 再発検出: 描画されない経路では kind を付けない (付けると色だけが
+  // 残ってしまう)。事前に付いていた kind も除去だけは先に走る。
+  assert.equal(el.classList.contains("clear"), false, "false 返却時に clear は付かない");
+  assert.equal(el.classList.contains("copy"), false, "事前の copy は除去されている");
+  // 対照: custom＋画像ありでは kind が付き、通常経路 (dark) でも付く。
+  const withImage = {
+    ...toastConfig("custom"),
+    custom_images: { copy: "", clear: "clear.png" },
+  };
+  assert.equal(configureVisual(el, withImage, "clear", img), true, "画像あり custom は描画する");
+  assert.ok(el.classList.contains("clear"), "画像あり custom では clear が付く");
+  assert.equal(el.classList.contains("copy"), false, "copy は付かない");
+  assert.equal(configureVisual(el, toastConfig("dark"), "copy", img), true, "通常経路は描画する");
+  assert.ok(el.classList.contains("copy"), "通常経路では copy が付く");
+  assert.equal(el.classList.contains("clear"), false, "前イベントの clear は残らない");
+});
+
+// ---------- S-2: showNotification 経由の kind 伝播 ----------
+// showNotification は configureVisual・truncatePreview 以外の依存
+// (state / notification / customImageEl / previewTextEl / scheduleHide) が
+// すべて注入可能なモジュールレベル名なので、抽出評価で到達できる。
+function loadShowNotification(state, notification, previewTextEl) {
+  const iconEl = new StubElement("span", { class: "icon" });
+  const messageEl = new StubElement("span", { class: "message" });
+  const customImageEl = new StubElement("img", { class: "custom-image" });
+  const hideCalls = [];
+  const code = [
+    extractFunction(mainJs, "updateCorner"),
+    extractFunction(mainJs, "configureVisual"),
+    extractFunction(mainJs, "truncatePreview"),
+    extractFunction(mainJs, "showNotification"),
+    "return { showNotification };",
+  ].join("\n");
+  const factory = new Function(
+    "t",
+    "setIconKind",
+    "convertFileSrc",
+    "iconEl",
+    "messageEl",
+    "state",
+    "notification",
+    "customImageEl",
+    "previewTextEl",
+    "scheduleHide",
+    code
+  );
+  const { showNotification } = factory(
+    (_key, fallback) => fallback,
+    () => {},
+    (p) => p,
+    iconEl,
+    messageEl,
+    state,
+    notification,
+    customImageEl,
+    previewTextEl,
+    () => hideCalls.push(1)
+  );
+  return { showNotification, hideCalls };
+}
+
+test("S-2: showNotification 経由で kind が configureVisual に伝播し、描画されない経路では表示されない", () => {
+  const notification = new StubElement("div", { class: "notification hidden" });
+  const previewTextEl = new StubElement("span", { class: "preview-text" });
+  const state = {
+    activeConfig: { ...toastConfig("dark"), toast: true, show_preview: false, preview_chars: 40 },
+    hideTimer: null,
+  };
+  const { showNotification, hideCalls } = loadShowNotification(state, notification, previewTextEl);
+  showNotification("copy", "copied text");
+  assert.ok(notification.classList.contains("copy"), "copy が伝播して付く");
+  assert.equal(notification.classList.contains("clear"), false);
+  assert.ok(notification.classList.contains("visible"), "visible が付く");
+  assert.equal(notification.classList.contains("hidden"), false, "hidden が外れる");
+  assert.equal(hideCalls.length, 1, "scheduleHide が呼ばれる");
+  showNotification("clear", "");
+  assert.ok(notification.classList.contains("clear"), "clear が伝播して付く");
+  assert.equal(notification.classList.contains("copy"), false, "前イベントの copy は残らない");
+  assert.equal(hideCalls.length, 2);
+  // 描画されない経路 (custom＋画像なし): kind は付かず、表示にも入らない。
+  state.activeConfig = { ...toastConfig("custom"), toast: true, show_preview: false, preview_chars: 40 };
+  notification.classList.remove("visible");
+  notification.classList.add("hidden");
+  showNotification("copy", "copied text");
+  assert.equal(notification.classList.contains("copy"), false, "false 経路では copy は付かない");
+  assert.equal(notification.classList.contains("clear"), false, "事前の clear も除去されている");
+  assert.equal(notification.classList.contains("visible"), false, "visible は付かない");
+  assert.ok(notification.classList.contains("hidden"), "hidden のまま");
+  assert.equal(hideCalls.length, 2, "scheduleHide は呼ばれない");
+});
+
+function loadApplyIdleState(state, notification) {
+  const code = [
+    extractFunction(mainJs, "updateCorner"),
+    extractFunction(mainJs, "applyIdleState"),
+    "return { applyIdleState };",
+  ].join("\n");
+  const factory = new Function("state", "notification", code);
+  return factory(state, notification).applyIdleState;
+}
+
+test("T-8: applyIdleState の toast:false 遷移で kind クラスが外れ visible + handle-only が付く", () => {
+  const notification = new StubElement("div", { class: "notification copy hidden" });
+  const state = { activeConfig: { toast: false, corner: "bottom_right" }, hideTimer: null };
+  loadApplyIdleState(state, notification)();
+  assert.equal(notification.classList.contains("copy"), false, "copy が外れる");
+  assert.equal(notification.classList.contains("clear"), false, "clear が付いていない");
+  assert.equal(notification.classList.contains("hidden"), false, "hidden が外れる");
+  assert.ok(notification.classList.contains("visible"), "visible が付く");
+  assert.ok(notification.classList.contains("handle-only"), "handle-only が付く");
+});
+
+test("T-9: applyIdleState の toast:true 復帰分岐 (handle-only を抜ける) では kind クラスも外れ handle-only/visible が外れて hidden が付く", () => {
+  const notification = new StubElement("div", {
+    class: "notification handle-only visible copy clear",
+  });
+  const state = { activeConfig: { toast: true, corner: "bottom_right" }, hideTimer: null };
+  loadApplyIdleState(state, notification)();
+  assert.equal(notification.classList.contains("handle-only"), false, "handle-only が外れる");
+  assert.equal(notification.classList.contains("visible"), false, "visible が外れる");
+  assert.ok(notification.classList.contains("hidden"), "hidden が付く");
+  // nit-1 の固定: handle-only へ入る分岐 (T-8) と対称に、抜ける分岐でも
+  // kind クラスを除去する。前イベントの色が次の configure なしに漏れない。
+  assert.equal(notification.classList.contains("copy"), false, "copy が外れる");
+  assert.equal(notification.classList.contains("clear"), false, "clear が外れる");
 });
 
 test("初期化＋全タブ click＋全キー操作の一連で console.error/warn が出ず例外も無い", () => {

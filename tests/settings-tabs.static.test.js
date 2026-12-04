@@ -22,6 +22,7 @@ import {
   specificity,
   parseFlatYaml,
   extractFunction,
+  overlayColors,
 } from "./helpers.js";
 
 const rules = cssRules();
@@ -301,4 +302,189 @@ test("DESIGN.md の数値・記述が styles.css / index.html の実値と一致
   );
   assert.equal(classListOf(preview.attrs).includes("hidden"), false);
   assert.equal(classListOf(preview.attrs).includes("tab-panel"), false);
+  // T-16: 通知色の位置づけ (色の主役はトースト / 帯・全画面は補助 /
+  // ハンドルは無色) が DESIGN.md の記述と実装で矛盾しない。
+  // T-16 は独立したテストではなく、この既存 DESIGN 整合テスト内の
+  // アサート追加として置かれている (観点番号の所在メモ)。
+  assert.match(designMd, /色の主役は右下のトースト/, "色の主役はトースト");
+  assert.match(designMd, /視認性の補助/, "帯・全画面は視認性の補助");
+  assert.match(designMd, /色の主役ではない/, "帯・全画面は色の主役ではない");
+  assert.match(designMd, /帯・全画面の色は `src\/overlay\.js` の `COLORS` が正本/);
+  assert.match(designMd, /ハンドルは通知ではないので\*\*無色（中立）\*\*/);
+  assert.match(designMd, /handle-only に入るとき kind クラスを外して保証する/);
+  assert.match(designMd, /`rgba\(0,0,0,0\.35\)` の小さなハンドル/);
+  assert.equal(
+    rules.get(".notification.handle-only .notification-surface")?.background,
+    "rgba(0, 0, 0, 0.35)",
+    "ハンドルの地色は DESIGN どおり中立の rgba(0,0,0,0.35)"
+  );
+});
+
+// ---------- トーストのイベント色付け (copy=赤 / clear=青) ----------
+// 期待値の正本は3つとも実装外から導出する: RGB は src/overlay.js の
+// COLORS (overlayColors)、α は DESIGN.md §2/§4 の記述、土台色は
+// styles.css の土台規則そのもの。styles.css に色リテラルを写経しない。
+
+const EVENT_COLORS = overlayColors();
+const EVENT_KINDS = ["copy", "clear"];
+const otherKind = (kind) => (kind === "copy" ? "clear" : "copy");
+const normCss = (value) => value?.replace(/\s+/g, " ").trim();
+
+// α を DESIGN.md から導出する: §4 の "dark: event colour at 0.45 over the
+// base; light: 0.35 over the base" と、§2 の custom リング記述
+// "box-shadow: 0 0 0 2px rgba(255,59,48,0.9) (copy) / rgba(10,132,255,0.9) (clear)"。
+function designAlphas() {
+  const tint = designMd.match(
+    /dark: event colour at ([\d.]+) over the base; light: ([\d.]+) over the base/
+  );
+  assert.ok(tint, "DESIGN.md §4 に dark/light の tint α 記述がある");
+  const ring = designMd.match(
+    /box-shadow: 0 0 0 2px rgba\(([^)]+)\)` \(copy\) \/ `rgba\(([^)]+)\)` \(clear\)/
+  );
+  assert.ok(ring, "DESIGN.md §2 に custom リングの記述がある");
+  const ringParts = {};
+  for (const [i, kind] of EVENT_KINDS.entries()) {
+    const parts = ring[i + 1].split(",").map((s) => s.trim());
+    // リング記述の RGB も COLORS (空白区切り) と一致することを併せて固定する
+    assert.equal(parts.slice(0, 3).join(", "), EVENT_COLORS[kind], `DESIGN の ${kind} リング RGB`);
+    ringParts[kind] = parts[3];
+  }
+  assert.equal(ringParts.copy, ringParts.clear, "リング α は copy/clear 共通");
+  return { dark: tint[1], light: tint[2], ring: ringParts.copy };
+}
+
+const tintSelector = (theme, kind) => `.notification.${theme}.${kind} .notification-surface`;
+
+test("T-1/T-2/T-3: dark/light の tint は COLORS 由来の色・DESIGN 由来の α で土台色の上に二層に重なる", () => {
+  const alphas = designAlphas();
+  const bases = {
+    dark: normCss(rules.get(".notification-surface")?.background),
+    light: normCss(rules.get(".notification.light .notification-surface")?.background),
+  };
+  for (const theme of ["dark", "light"]) {
+    assert.ok(bases[theme], `${theme} の土台色が土台規則から導出できる`);
+    for (const kind of EVENT_KINDS) {
+      const sel = tintSelector(theme, kind);
+      const bg = normCss(rules.get(sel)?.background);
+      assert.ok(bg, `${sel} がある`);
+      const rgb = EVENT_COLORS[kind];
+      const layer = `linear-gradient(rgba(${rgb}, ${alphas[theme]}), rgba(${rgb}, ${alphas[theme]}))`;
+      assert.equal(bg, `${layer}, ${bases[theme]}`, `${sel}: 二層構造 (tint over 土台)`);
+      assert.equal(
+        bg.includes(EVENT_COLORS[otherKind(kind)]),
+        false,
+        `${sel}: 相手 kind (${otherKind(kind)}) の色が混入していない`
+      );
+    }
+  }
+});
+
+test("T-4/T-2: custom のリングは background を上書きせず box-shadow 第1層が kind 色リング・第2層が土台の影と一致する", () => {
+  const { ring } = designAlphas();
+  const dropShadow = normCss(rules.get(".notification-surface")?.["box-shadow"]);
+  assert.ok(dropShadow, "土台のドロップシャドウが土台規則から導出できる");
+  for (const kind of EVENT_KINDS) {
+    const sel = tintSelector("custom", kind);
+    const rule = rules.get(sel);
+    assert.ok(rule, `${sel} がある`);
+    assert.equal(rule.background, undefined, `${sel}: background は上書きしない`);
+    const expected = `0 0 0 2px rgba(${EVENT_COLORS[kind]}, ${ring}), ${dropShadow}`;
+    assert.equal(normCss(rule["box-shadow"]), expected, `${sel}: リング + 土台の影`);
+    assert.equal(
+      normCss(rule["box-shadow"]).includes(EVENT_COLORS[otherKind(kind)]),
+      false,
+      `${sel}: 相手 kind の色が混入していない`
+    );
+  }
+});
+
+test("T-5/T-18: イベント色の6規則が揃い各規則は正しいプロパティだけを持ち、.copy/.clear を使う規則はこの6つ以外に無い", () => {
+  const expectedProps = {
+    dark: ["background"],
+    light: ["background"],
+    custom: ["box-shadow"],
+  };
+  const expectedSelectors = [];
+  for (const theme of ["dark", "light", "custom"]) {
+    for (const kind of EVENT_KINDS) {
+      const sel = tintSelector(theme, kind);
+      expectedSelectors.push(sel);
+      const rule = rules.get(sel);
+      assert.ok(rule, `${sel} がある`);
+      assert.deepEqual(
+        Object.keys(rule).sort(),
+        [...expectedProps[theme]].sort(),
+        `${sel} のプロパティは ${expectedProps[theme]} だけ`
+      );
+    }
+  }
+  const kindSelectors = [...rules.keys()].filter((s) => s.includes(".copy") || s.includes(".clear"));
+  // S-1 で追加された handle-only 上書き2セレクタはイベント色規則では
+  // なく、kind が漏れてもハンドルを中立に戻すための例外として明示する
+  // (値・詳細度・出現位置の固定は直後の S-1 テストで行う)。
+  const handleOnlyOverrides = EVENT_KINDS.map(
+    (kind) => `.notification.handle-only.${kind} .notification-surface`
+  );
+  assert.deepEqual(
+    kindSelectors.sort(),
+    [...expectedSelectors, ...handleOnlyOverrides].sort(),
+    ".copy/.clear を使う規則はイベント色6規則＋handle-only 上書き2規則 (S-1) だけ"
+  );
+});
+
+test("S-1: handle-only 上書き2規則は中立値を持ち、kind 規則と同等以上の詳細度で後方にある (CSS でも handle-only が優先される)", () => {
+  const cssText = readRepoFile("src/styles.css");
+  // 詳細度は [classLike, element] の辞書式比較で「同等以上」を判定する。
+  const ge = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1]);
+  for (const kind of EVENT_KINDS) {
+    const sel = `.notification.handle-only.${kind} .notification-surface`;
+    const rule = rules.get(sel);
+    assert.ok(rule, `${sel} がある`);
+    assert.equal(normCss(rule.background), "rgba(0, 0, 0, 0.35)", `${sel}: 中立の地色で kind 色を打ち消す`);
+    assert.equal(normCss(rule["box-shadow"]), "none", `${sel}: box-shadow も中立化する`);
+    for (const theme of ["dark", "light", "custom"]) {
+      const kindSel = tintSelector(theme, kind);
+      assert.ok(
+        ge(specificity(sel), specificity(kindSel)),
+        `${sel} (${specificity(sel)}) >= ${kindSel} (${specificity(kindSel)})`
+      );
+      assert.ok(
+        cssText.indexOf(sel) > cssText.indexOf(kindSel),
+        `${sel} は ${kindSel} より後方にある (同詳細度でも後勝ちで優先される)`
+      );
+    }
+  }
+  // demo/settings.css は S-1/S-2 (demo.static.test.js) で src/styles.css と
+  // バイト同一が固定されているため、この検証はデモ側にもそのまま及ぶ。
+});
+
+test("T-6: イベント色6規則の詳細度が土台規則と handle-only 規則より大きい", () => {
+  const gt = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+  const bases = [
+    ".notification-surface",
+    ".notification.light .notification-surface",
+    ".notification.dark .notification-surface",
+    ".notification.custom .notification-surface",
+    ".notification.handle-only .notification-surface",
+  ];
+  for (const base of bases) assert.ok(rules.has(base), `土台規則 ${base} がある`);
+  for (const theme of ["dark", "light", "custom"]) {
+    for (const kind of EVENT_KINDS) {
+      const sel = tintSelector(theme, kind);
+      for (const base of bases) {
+        assert.ok(
+          gt(specificity(sel), specificity(base)),
+          `${sel} (${specificity(sel)}) > ${base} (${specificity(base)})`
+        );
+      }
+    }
+  }
+});
+
+test('T-10: プレビューの configureVisual 呼び出しは2箇所とも kind が "copy" 固定である', () => {
+  const calls = [...mainJs.matchAll(/configureVisual\(previewNode, [^)]*\)/g)].map((m) => m[0]);
+  assert.equal(calls.length, 2, "プレビュー呼び出しは updatePreviewText と hydrate の2箇所");
+  for (const call of calls) {
+    assert.match(call, /, "copy", previewImage\)$/, `${call} の kind は "copy"`);
+  }
 });
