@@ -52,7 +52,10 @@
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-  /** 欠けたキー・範囲外の値を既定値と範囲で丸める（src/main.js の normalizeConfig 相当）。 */
+  /** 欠けたキー・範囲外の値を既定値と範囲で丸める（src/main.js の normalizeConfig 相当）。
+   * 意図的な差異: src 側はスライダー値を Number() 化するだけでクランプしないが、
+   * デモ側は保存済み設定（localStorage）への防御として RANGES でクランプする
+   * （スライダー操作では範囲外の値にはならないため、通常この防御は効かない）。 */
   function normalizeConfig(config) {
     const src = config && typeof config === "object" ? config : {};
     const normalized = { ...DEFAULTS, ...src };
