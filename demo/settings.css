@@ -358,6 +358,15 @@ body {
   padding: 2px;
 }
 
+/* Defence in depth for the handle's neutrality: even if a kind class ever
+   survives onto the handle, these rules win over the event-colour rules
+   above on specificity and keep the surface neutral. */
+.notification.handle-only.copy .notification-surface,
+.notification.handle-only.clear .notification-surface {
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: none;
+}
+
 .message-block {
   display: flex;
   flex-direction: column;
