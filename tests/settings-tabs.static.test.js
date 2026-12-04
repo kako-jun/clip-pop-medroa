@@ -417,11 +417,43 @@ test("T-5/T-18: イベント色の6規則が揃い各規則は正しいプロパ
     }
   }
   const kindSelectors = [...rules.keys()].filter((s) => s.includes(".copy") || s.includes(".clear"));
+  // S-1 で追加された handle-only 上書き2セレクタはイベント色規則では
+  // なく、kind が漏れてもハンドルを中立に戻すための例外として明示する
+  // (値・詳細度・出現位置の固定は直後の S-1 テストで行う)。
+  const handleOnlyOverrides = EVENT_KINDS.map(
+    (kind) => `.notification.handle-only.${kind} .notification-surface`
+  );
   assert.deepEqual(
     kindSelectors.sort(),
-    expectedSelectors.sort(),
-    ".copy/.clear を使う規則は新6規則だけ"
+    [...expectedSelectors, ...handleOnlyOverrides].sort(),
+    ".copy/.clear を使う規則はイベント色6規則＋handle-only 上書き2規則 (S-1) だけ"
   );
+});
+
+test("S-1: handle-only 上書き2規則は中立値を持ち、kind 規則と同等以上の詳細度で後方にある (CSS でも handle-only が優先される)", () => {
+  const cssText = readRepoFile("src/styles.css");
+  // 詳細度は [classLike, element] の辞書式比較で「同等以上」を判定する。
+  const ge = (a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1]);
+  for (const kind of EVENT_KINDS) {
+    const sel = `.notification.handle-only.${kind} .notification-surface`;
+    const rule = rules.get(sel);
+    assert.ok(rule, `${sel} がある`);
+    assert.equal(normCss(rule.background), "rgba(0, 0, 0, 0.35)", `${sel}: 中立の地色で kind 色を打ち消す`);
+    assert.equal(normCss(rule["box-shadow"]), "none", `${sel}: box-shadow も中立化する`);
+    for (const theme of ["dark", "light", "custom"]) {
+      const kindSel = tintSelector(theme, kind);
+      assert.ok(
+        ge(specificity(sel), specificity(kindSel)),
+        `${sel} (${specificity(sel)}) >= ${kindSel} (${specificity(kindSel)})`
+      );
+      assert.ok(
+        cssText.indexOf(sel) > cssText.indexOf(kindSel),
+        `${sel} は ${kindSel} より後方にある (同詳細度でも後勝ちで優先される)`
+      );
+    }
+  }
+  // demo/settings.css は S-1/S-2 (demo.static.test.js) で src/styles.css と
+  // バイト同一が固定されているため、この検証はデモ側にもそのまま及ぶ。
 });
 
 test("T-6: イベント色6規則の詳細度が土台規則と handle-only 規則より大きい", () => {
