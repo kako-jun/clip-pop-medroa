@@ -45,8 +45,71 @@
           No notification will be shown: every method or every event is turned off.
         </p>
 
-        <section class="section">
-          <h2 class="section-title" data-locale-key="sectionMethods">How to notify</h2>
+        <div
+          class="settings-tabs"
+          role="tablist"
+          aria-label="Settings sections"
+          data-locale-aria-label-key="settingsTabsLabel"
+        >
+          <button
+            type="button"
+            class="settings-tab"
+            role="tab"
+            id="tab-methods"
+            data-tab-target="panel-methods"
+            aria-controls="panel-methods"
+            aria-selected="true"
+            data-locale-key="sectionMethods"
+          >
+            How to notify
+          </button>
+          <button
+            type="button"
+            class="settings-tab"
+            role="tab"
+            id="tab-events"
+            data-tab-target="panel-events"
+            aria-controls="panel-events"
+            aria-selected="false"
+            tabindex="-1"
+            data-locale-key="sectionEvents"
+          >
+            When to notify
+          </button>
+          <button
+            type="button"
+            class="settings-tab"
+            role="tab"
+            id="tab-toast"
+            data-tab-target="panel-toast"
+            aria-controls="panel-toast"
+            aria-selected="false"
+            tabindex="-1"
+            data-locale-key="sectionToast"
+          >
+            Toast
+          </button>
+          <button
+            type="button"
+            class="settings-tab"
+            role="tab"
+            id="tab-flash"
+            data-tab-target="panel-flash"
+            aria-controls="panel-flash"
+            aria-selected="false"
+            tabindex="-1"
+            data-locale-key="sectionFlash"
+          >
+            Flash
+          </button>
+        </div>
+
+        <section
+          class="section tab-panel"
+          id="panel-methods"
+          role="tabpanel"
+          aria-labelledby="tab-methods"
+        >
           <label class="row">
             <span class="row-label" data-locale-key="toastLabel">Toast popup</span>
             <input id="toast" class="switch" type="checkbox" role="switch" />
@@ -61,8 +124,12 @@
           </label>
         </section>
 
-        <section class="section">
-          <h2 class="section-title" data-locale-key="sectionEvents">When to notify</h2>
+        <section
+          class="section tab-panel hidden"
+          id="panel-events"
+          role="tabpanel"
+          aria-labelledby="tab-events"
+        >
           <label class="row">
             <span class="row-label" data-locale-key="notifyCopyLabel">When copied (red)</span>
             <input id="notify-copy" class="switch" type="checkbox" role="switch" />
@@ -73,8 +140,12 @@
           </label>
         </section>
 
-        <section class="section">
-          <h2 class="section-title" data-locale-key="sectionToast">Toast</h2>
+        <section
+          class="section tab-panel hidden"
+          id="panel-toast"
+          role="tabpanel"
+          aria-labelledby="tab-toast"
+        >
           <div class="row">
             <span class="row-label" data-locale-key="themeLabel">Theme</span>
             <div class="segmented" id="theme-choices" role="radiogroup">
@@ -143,25 +214,31 @@
           </div>
           <div class="row row-stack">
             <span class="row-label" data-locale-key="customImagesLabel">Custom images</span>
-            <div class="custom-image-picker">
-              <button id="pick-copy" type="button">
-                <span class="icon" data-icon="copy" aria-hidden="true"></span>
-                <span data-locale-key="copyImage">Copy image</span>
-              </button>
-              <span id="copy-path" class="path"></span>
-            </div>
-            <div class="custom-image-picker">
-              <button id="pick-clear" type="button">
-                <span class="icon" data-icon="clear" aria-hidden="true"></span>
-                <span data-locale-key="clearImage">Clear image</span>
-              </button>
-              <span id="clear-path" class="path"></span>
+            <div class="custom-image-grid">
+              <div class="custom-image-picker">
+                <button id="pick-copy" type="button">
+                  <span class="icon" data-icon="copy" aria-hidden="true"></span>
+                  <span data-locale-key="copyImage">Copy image</span>
+                </button>
+                <span id="copy-path" class="path"></span>
+              </div>
+              <div class="custom-image-picker">
+                <button id="pick-clear" type="button">
+                  <span class="icon" data-icon="clear" aria-hidden="true"></span>
+                  <span data-locale-key="clearImage">Clear image</span>
+                </button>
+                <span id="clear-path" class="path"></span>
+              </div>
             </div>
           </div>
         </section>
 
-        <section class="section">
-          <h2 class="section-title" data-locale-key="sectionFlash">Flash</h2>
+        <section
+          class="section tab-panel hidden"
+          id="panel-flash"
+          role="tabpanel"
+          aria-labelledby="tab-flash"
+        >
           <div class="row">
             <label class="row-label" for="flash-ms" data-locale-key="flashMsLabel"
               >Flash length</label
@@ -190,7 +267,7 @@
           </div>
           <div class="row">
             <label class="row-label" for="band-opacity" data-locale-key="bandOpacityLabel"
-              >Band opacity (%)</label
+              >Band opacity</label
             >
             <div class="row-control">
               <input id="band-opacity" class="slider" type="range" min="5" max="80" step="5" />
@@ -199,7 +276,7 @@
           </div>
           <div class="row">
             <label class="row-label" for="screen-opacity" data-locale-key="screenOpacityLabel"
-              >Full-screen opacity (%)</label
+              >Screen opacity</label
             >
             <div class="row-control">
               <input id="screen-opacity" class="slider" type="range" min="5" max="50" step="5" />
@@ -208,7 +285,7 @@
           </div>
         </section>
 
-        <section class="section">
+        <section class="section preview-section">
           <h2 class="section-title" data-locale-key="previewLabel">Preview</h2>
           <div id="preview" class="notification preview corner-bottom-right">
             <div class="notification-surface">

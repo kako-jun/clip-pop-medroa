@@ -19,6 +19,7 @@ previewLabel: プレビュー
 menuSettings: 設定
 menuQuit: 終了
 hoverHint: ホバー中は非表示になりません。
+settingsTabsLabel: 設定の分類
 sectionMethods: 気づかせ方
 toastLabel: トースト（隅のポップアップ）
 edgeBandLabel: 右辺の帯フラッシュ
@@ -28,11 +29,11 @@ notifyCopyLabel: コピーしたとき（赤）
 notifyClearLabel: 空になったとき（青）
 sectionToast: トースト
 showPreviewLabel: コピーした文字列を表示
-previewCharsLabel: プレビューの文字数
+previewCharsLabel: 表示文字数
 sectionFlash: フラッシュ
 flashMsLabel: フラッシュの長さ
 bandWidthLabel: 帯の幅
 bandOpacityLabel: 帯の濃さ
-screenOpacityLabel: 全画面フラッシュの濃さ
+screenOpacityLabel: 画面の濃さ
 allOffNote: "いまの設定では通知がまったく出ません（気づかせ方がすべてオフ、または通知するときがすべてオフ）。気づかせ方と通知するときを、それぞれ1つ以上オンにしてください。"
 appliedNotice: 変更は config.yaml に保存され、すぐ反映されます。

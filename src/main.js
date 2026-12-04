@@ -108,6 +108,14 @@ function applyLocaleToDom() {
       el.textContent = state.messages[key];
     }
   });
+  // Some labels exist only as attributes (e.g. the tablist's aria-label has
+  // no visible text to replace), so attribute keys are handled separately.
+  document.querySelectorAll("[data-locale-aria-label-key]").forEach((el) => {
+    const key = el.getAttribute("data-locale-aria-label-key");
+    if (key && state.messages[key]) {
+      el.setAttribute("aria-label", state.messages[key]);
+    }
+  });
 }
 
 function updateCorner(element, corner) {
@@ -433,6 +441,47 @@ function wireSettings() {
   });
 }
 
+// Settings groups are switched with tabs: only the selected group's panel is
+// shown, so the panel no longer stacks every group into one long scroll.
+// The preview below the panels is not a group and stays visible (live demo).
+function initSettingsTabs() {
+  // Guard against double initialization: hydrate() is the only caller today,
+  // but without this flag a second call would register the click/keydown
+  // handlers again, and one ArrowRight would then advance two tabs. Do not
+  // rely on the call site never changing.
+  if (initSettingsTabs.initialized) return;
+  const tabs = [...document.querySelectorAll(".settings-tab[data-tab-target]")];
+  if (!tabs.length) return;
+  initSettingsTabs.initialized = true;
+
+  function selectTab(tab, { focus = false } = {}) {
+    for (const other of tabs) {
+      const selected = other === tab;
+      other.setAttribute("aria-selected", selected ? "true" : "false");
+      other.tabIndex = selected ? 0 : -1;
+      document.getElementById(other.dataset.tabTarget)?.classList.toggle("hidden", !selected);
+    }
+    if (focus) tab.focus();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      if (next !== null) {
+        event.preventDefault();
+        selectTab(tabs[next], { focus: true });
+      }
+    });
+  });
+
+  selectTab(tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0]);
+}
+
 function initMenu() {
   menuButton.addEventListener("click", () => {
     toggleMenu();
@@ -492,6 +541,7 @@ async function hydrate() {
   initHoverBehaviour();
   initMenu();
   wireSettings();
+  initSettingsTabs();
   startPolling();
 }
 
