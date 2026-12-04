@@ -454,8 +454,6 @@ test("S-1: handle-only 上書き2規則は中立値を持ち、kind 規則と同
       );
     }
   }
-  // demo/settings.css は S-1/S-2 (demo.static.test.js) で frontend/styles.css と
-  // バイト同一が固定されているため、この検証はデモ側にもそのまま及ぶ。
 });
 
 test("T-6: イベント色6規則の詳細度が土台規則と handle-only 規則より大きい", () => {

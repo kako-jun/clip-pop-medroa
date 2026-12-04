@@ -16,28 +16,14 @@ export const html = readRepoFile("frontend/index.html");
 export const mainJs = readRepoFile("frontend/main.js");
 export const css = readRepoFile("frontend/styles.css");
 export const designMd = readRepoFile("DESIGN.md");
-export const demoHtml = readRepoFile("demo/index.html");
-export const demoShellJs = readRepoFile("demo/shell.js");
-export const demoShellCss = readRepoFile("demo/shell.css");
-export const demoAppJs = readRepoFile("demo/app.js");
-export const demoAppCss = readRepoFile("demo/app.css");
-export const demoSettingsCss = readRepoFile("demo/settings.css");
 export const overlayJs = readRepoFile("frontend/overlay.js");
 
 // Parse the COLORS table from frontend/overlay.js (the canonical event colours:
-// copy = red, clear = blue, RGB only — no alpha). Shared by demo-core M-8
-// and the toast colour-coding tests so the parsing regex lives in one place.
+// copy = red, clear = blue, RGB only — no alpha). Shared by
+// the toast colour-coding tests so the parsing regex lives in one place.
 export function overlayColors() {
   const block = overlayJs.match(/const COLORS = \{([\s\S]*?)\};/)[1];
   return Object.fromEntries([...block.matchAll(/(\w+):\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]));
-}
-
-export function demoTabTags() {
-  return tagsNamed(demoHtml, "button").filter((t) => classListOf(t.attrs).includes("settings-tab"));
-}
-
-export function demoPanelTags() {
-  return tagsNamed(demoHtml, "section").filter((t) => classListOf(t.attrs).includes("tab-panel"));
 }
 
 // ---------- tiny HTML tag scanner (opening tags only) ----------
@@ -373,9 +359,6 @@ export class StubElement {
     this.ownerDocument = null;
     this.focusCount = 0;
     this.checked = false;
-    // demo/shell.js toggles panels via the `hidden` property (demo panels use
-    // the hidden attribute, not the .hidden class frontend panels use).
-    this.hidden = Object.prototype.hasOwnProperty.call(attrs, "hidden");
     this.tabIndex = attrs.tabindex !== undefined ? Number(attrs.tabindex) : 0;
     const self = this;
     this.classList = {
@@ -475,27 +458,6 @@ export class StubDocument {
     }
     return [];
   }
-}
-
-// Build a stub DOM mirroring the demo index.html tab structure (demo panels
-// carry the hidden attribute instead of the .hidden class).
-export function buildDemoTabDom({ tabSpecs, panelSpecs } = {}) {
-  const doc = new StubDocument();
-  const tabs = (tabSpecs ?? demoTabTags().map((t) => t.attrs)).map((attrs) =>
-    doc.register(new StubElement("button", attrs))
-  );
-  const panels = (panelSpecs ?? demoPanelTags().map((t) => t.attrs)).map((attrs) =>
-    doc.register(new StubElement("section", attrs))
-  );
-  return { doc, tabs, panels };
-}
-
-// Evaluate demo/shell.js (a classic IIFE script, not a module) against a stub
-// document, the same way loadMainFunctions evaluates extracted frontend functions:
-// the script only closes over `document`, which is injected here.
-export function loadShellJs(doc) {
-  const factory = new Function("document", demoShellJs);
-  factory(doc);
 }
 
 // Build a stub DOM mirroring the real index.html tab structure.
