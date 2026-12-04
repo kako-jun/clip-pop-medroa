@@ -433,6 +433,41 @@ function wireSettings() {
   });
 }
 
+// Settings groups are switched with tabs: only the selected group's panel is
+// shown, so the panel no longer stacks every group into one long scroll.
+// The preview below the panels is not a group and stays visible (live demo).
+function initSettingsTabs() {
+  const tabs = [...document.querySelectorAll(".settings-tab[data-tab-target]")];
+  if (!tabs.length) return;
+
+  function selectTab(tab, { focus = false } = {}) {
+    for (const other of tabs) {
+      const selected = other === tab;
+      other.setAttribute("aria-selected", selected ? "true" : "false");
+      other.tabIndex = selected ? 0 : -1;
+      document.getElementById(other.dataset.tabTarget)?.classList.toggle("hidden", !selected);
+    }
+    if (focus) tab.focus();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (event) => {
+      let next = null;
+      if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      if (next !== null) {
+        event.preventDefault();
+        selectTab(tabs[next], { focus: true });
+      }
+    });
+  });
+
+  selectTab(tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0]);
+}
+
 function initMenu() {
   menuButton.addEventListener("click", () => {
     toggleMenu();
@@ -492,6 +527,7 @@ async function hydrate() {
   initHoverBehaviour();
   initMenu();
   wireSettings();
+  initSettingsTabs();
   startPolling();
 }
 
