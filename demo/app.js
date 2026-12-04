@@ -79,16 +79,16 @@
     node.classList.remove("dark", "light", "custom");
     node.classList.add(config.theme);
     node.classList.remove("copy", "clear");
-    node.classList.add(kind);
     updateCorner(node, config.corner);
+    if (config.theme === "custom" && !imageData[kind]) {
+      nodes.icon.classList.add("hidden");
+      nodes.message.classList.add("hidden");
+      nodes.image.classList.add("hidden");
+      return false;
+    }
+    node.classList.add(kind);
     if (config.theme === "custom") {
       const data = imageData[kind];
-      if (!data) {
-        nodes.icon.classList.add("hidden");
-        nodes.message.classList.add("hidden");
-        nodes.image.classList.add("hidden");
-        return false;
-      }
       nodes.image.src = data;
       nodes.image.classList.remove("hidden");
       nodes.icon.classList.add("hidden");

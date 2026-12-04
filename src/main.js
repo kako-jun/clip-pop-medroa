@@ -141,7 +141,6 @@ function configureVisual(element, config, kind, customImageNode) {
   element.classList.remove("dark", "light", "custom");
   element.classList.add(config.theme);
   element.classList.remove("copy", "clear");
-  element.classList.add(kind);
   updateCorner(element, config.corner);
 
   const usingCustom = config.theme === "custom";
@@ -151,15 +150,18 @@ function configureVisual(element, config, kind, customImageNode) {
   const messageNode = element.querySelector(".message") || messageEl;
   const imgNode = customImageNode || element.querySelector(".custom-image");
 
-  if (usingCustom) {
-    if (!path) {
-      if (imgNode) {
-        imgNode.classList.add("hidden");
-      }
-      iconNode?.classList.add("hidden");
-      messageNode?.classList.add("hidden");
-      return false;
+  if (usingCustom && !path) {
+    if (imgNode) {
+      imgNode.classList.add("hidden");
     }
+    iconNode?.classList.add("hidden");
+    messageNode?.classList.add("hidden");
+    return false;
+  }
+
+  element.classList.add(kind);
+
+  if (usingCustom) {
     if (imgNode) {
       imgNode.src = convertFileSrc(path);
       imgNode.classList.remove("hidden");
