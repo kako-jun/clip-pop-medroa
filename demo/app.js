@@ -78,6 +78,8 @@
   function configureToast(node, kind, nodes) {
     node.classList.remove("dark", "light", "custom");
     node.classList.add(config.theme);
+    node.classList.remove("copy", "clear");
+    node.classList.add(kind);
     updateCorner(node, config.corner);
     if (config.theme === "custom") {
       const data = imageData[kind];
