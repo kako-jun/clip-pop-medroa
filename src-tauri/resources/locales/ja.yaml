@@ -19,6 +19,7 @@ previewLabel: プレビュー
 menuSettings: 設定
 menuQuit: 終了
 hoverHint: ホバー中は非表示になりません。
+settingsTabsLabel: 設定の分類
 sectionMethods: 気づかせ方
 toastLabel: トースト（隅のポップアップ）
 edgeBandLabel: 右辺の帯フラッシュ

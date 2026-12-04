@@ -19,6 +19,7 @@ previewLabel: Preview
 menuSettings: Settings
 menuQuit: Quit
 hoverHint: Hold the pointer here to keep the popup visible.
+settingsTabsLabel: Settings sections
 sectionMethods: How to notify
 toastLabel: Toast popup
 edgeBandLabel: Edge band flash (right edge)

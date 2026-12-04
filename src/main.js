@@ -108,6 +108,14 @@ function applyLocaleToDom() {
       el.textContent = state.messages[key];
     }
   });
+  // Some labels exist only as attributes (e.g. the tablist's aria-label has
+  // no visible text to replace), so attribute keys are handled separately.
+  document.querySelectorAll("[data-locale-aria-label-key]").forEach((el) => {
+    const key = el.getAttribute("data-locale-aria-label-key");
+    if (key && state.messages[key]) {
+      el.setAttribute("aria-label", state.messages[key]);
+    }
+  });
 }
 
 function updateCorner(element, corner) {
