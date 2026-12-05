@@ -227,6 +227,8 @@ Corner classes: bottom-right/left, top-right/left. Offset `32px` from edges.
 
 Desktop-only Tauri app. Fixed window sizes (420×260 / 460×640 with settings). No breakpoints.
 
+Public web page (no Tauri): the settings panel is shown initially as the app screen (no close button, nothing saved); the footer counter/version sits below it. The panel keeps its 32px inset, so it scales down to 390px wide without horizontal scroll.
+
 ## 9. Agent Prompt Guide
 
 ### When generating UI for this project
