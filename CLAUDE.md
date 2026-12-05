@@ -54,7 +54,7 @@ cargo clippy               # Rustコードをリント (src-tauri/から)
 ## 公開サイト（medroa.llll-ll.com）
 
 - Cloudflare Pages が `frontend/` を配信する。出力ディレクトリ `frontend`、ビルドコマンド `npm run build:web`（`scripts/build-date.mjs` が JST のビルド日を `frontend/build-date.json` に生成。gitignore 済み・同日は同表記）
-- `frontend/index.html` は Tauri のメイン窓と共有。最下部の `#footer-meta`（左 `N views` / 右 `vYYYY-MM-DD`）は `frontend/footer-meta.js` が **`window.__TAURI__` が無いときだけ**表示する。Tauri 窓では何も表示せず、API も呼ばない（CSP の connect-src を足す必要もない）
+- `frontend/index.html` は Tauri のメイン窓と共有。最下部の `#footer-meta`（左 `N views` / 右 `vYYYY-MM-DD`）は `frontend/footer-meta.js` が **`window.__TAURI__` が無いときだけ**表示する。Tauri 窓では何も表示せず、API も呼ばない（CSP の connect-src を足す必要もない）。同じく Tauri 外では `main.js` の `hydrateWeb()` が**設定パネルを初期表示**する（アプリ本体の画面のため。保存・クリップボード監視はしない。`#open-settings` は通知メニュー側にあり再度開けないので閉じるボタンは隠す）
 - 訪問カウンタ: Nostalgic Counter ID `medroa-e0d973b0`。読込ごとに `https://api.nostalgic.llll-ll.com/visit?action=increment&id=medroa-e0d973b0&format=text` を `cache: no-store` で呼ぶ。失敗・非数字・build-date.json 欠落時は該当部分を表示しない
 - `overlay.html` には触れない（Rust が eval で操作する窓）
 

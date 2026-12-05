@@ -525,8 +525,28 @@ function initHoverBehaviour() {
   });
 }
 
+// Public web page (no Tauri): the settings panel IS the app screen, so show it
+// initially. Nothing is persisted or polled; the close button is hidden because
+// #open-settings lives in the (hidden) notification menu and could not reopen it.
+function hydrateWeb() {
+  state.messages = {};
+  state.activeConfig = normalizeConfig({
+    ...DEFAULTS,
+    custom_images: { copy: "", clear: "" },
+  });
+  state.pendingConfig = normalizeConfig(cloneConfig(state.activeConfig));
+  setFormFromConfig(state.pendingConfig);
+  wireSettings();
+  initSettingsTabs();
+  closeSettingsBtn.hidden = true;
+  openSettings();
+}
+
 async function hydrate() {
-  if (!tauri) return;
+  if (!tauri) {
+    hydrateWeb();
+    return;
+  }
   try {
     const localeCode = navigator.language || "en";
     state.messages = await tauri.invoke("load_locale", { locale: localeCode });

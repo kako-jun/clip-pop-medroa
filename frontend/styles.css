@@ -589,6 +589,9 @@ body {
 
 .preview-section .notification.preview {
   padding: 0;
+  /* Narrow web viewports: never wider than the settings body (no h-scrollbar). */
+  max-width: min(100%, 360px);
+  min-width: 0;
 }
 
 /* Public web page only: subdued visit counter (left) and build version (right). */
