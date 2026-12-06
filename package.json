@@ -10,7 +10,7 @@
     "fmt": "npm run fmt:rust && npm run fmt:frontend",
     "fmt:rust": "cd src-tauri && cargo fmt",
     "fmt:frontend": "prettier --write \"frontend/**/*.{js,html,css,json}\"",
-    "build:web": "node scripts/build-date.mjs",
+    "build:web": "node scripts/build-date.mjs && node scripts/build-locales.mjs",
     "test": "node --test \"tests/*.test.js\"",
     "lint": "npm run lint:rust && npm run lint:frontend",
     "lint:rust": "cd src-tauri && cargo fmt -- --check",

@@ -38,7 +38,19 @@
     <section id="settings-panel" class="settings hidden">
       <header>
         <div class="title">Clip Pop Medroa</div>
-        <button id="close-settings" class="close" aria-label="Close">×</button>
+        <div class="header-controls">
+          <select
+            id="locale-select"
+            class="select locale-select"
+            aria-label="Language"
+            data-locale-aria-label-key="languageLabel"
+          >
+            <option value="auto" data-locale-key="languageAuto">Auto (system)</option>
+            <option value="ja">日本語</option>
+            <option value="en">English</option>
+          </select>
+          <button id="close-settings" class="close" aria-label="Close">×</button>
+        </div>
       </header>
       <div class="settings-body">
         <p id="all-off-note" class="callout hidden" role="alert" data-locale-key="allOffNote">
