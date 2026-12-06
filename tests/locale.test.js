@@ -186,6 +186,24 @@ test("parseFlatYaml: 引用符内のコロンも値として読む。重複キ�
   assert.throws(() => parseFlatYaml("- just a list\n"), /cannot parse line/);
 });
 
+test("parseFlatYaml: 行末コメントは Rust (serde_yml) と同じく値に含めない", () => {
+  // serde_yml は `key: 値 # メモ` を「値」と読む。生成 JSON 側も一致させる
+  // （食い違うと Tauri 版と Web 版で表示文言が黙って変わる）。
+  const map = parseFlatYaml("a: 値 # メモ\nb: plain # note\nc: 値\t# タブの後のコメント\n");
+  assert.deepEqual(map, { a: "値", b: "plain", c: "値" });
+});
+
+test("parseFlatYaml: 空白を伴わない # は値の一部として保持する", () => {
+  const map = parseFlatYaml("a: C# はシャープ\nb: a#b\n");
+  assert.deepEqual(map, { a: "C# はシャープ", b: "a#b" });
+});
+
+test("parseFlatYaml: 引用符内の # は値の一部、閉じ引用符の後のコメントは除く", () => {
+  const map = parseFlatYaml("a: \"x # y\" # メモ\nb: 'it''s #1' # note\n");
+  assert.deepEqual(map, { a: "x # y", b: "it's #1" });
+  assert.throws(() => parseFlatYaml('a: "x" 余計な字\n'), /cannot parse line/);
+});
+
 test("buildLocales: 実 YAML から ja/en の JSON を生成し、キー集合が一致する", async () => {
   const outDir = await mkdtemp(path.join(tmpdir(), "medroa-locales-"));
   try {

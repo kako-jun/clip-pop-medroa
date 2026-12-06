@@ -15,6 +15,49 @@ const OUT_DIR = path.join(repoRoot, "frontend", "locales");
 // Rust side parses with serde_yml). A value may be double-quoted when it
 // contains characters such as ":"; those quoted forms are JSON-compatible.
 // Anything else on a line is a build error, not something to skip silently.
+//
+// Trailing comments follow YAML rules, matching serde_yml: in a plain
+// scalar, a "#" preceded by whitespace (or starting the value, where the
+// ": " separator precedes it) begins a comment and is dropped; a "#" inside
+// a quoted scalar, or glued to a word (e.g. "C#"), is part of the value.
+// Without this, `key: 値 # メモ` would silently give the web build a
+// different string than the Tauri build.
+function stripPlainComment(value) {
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "#" && (i === 0 || value[i - 1] === " " || value[i - 1] === "\t")) {
+      return value.slice(0, i).trimEnd();
+    }
+  }
+  return value;
+}
+
+// Split a value that starts with a quote into the quoted scalar and what
+// follows it. Only whitespace and an optional comment may follow the
+// closing quote; anything else is a build error. An unterminated scalar is
+// returned whole so the caller's scalar parsing raises the error.
+function splitQuoted(value, name, rawLine) {
+  const quote = value[0];
+  let i = 1;
+  while (i < value.length) {
+    const ch = value[i];
+    if (quote === '"' && ch === "\\") {
+      i += 2;
+      continue;
+    }
+    if (ch === quote) {
+      if (quote === "'" && value[i + 1] === "'") {
+        i += 2;
+        continue;
+      }
+      const rest = value.slice(i + 1);
+      if (!/^\s*(#.*)?$/.test(rest)) throw new Error(`${name}: cannot parse line: ${rawLine}`);
+      return value.slice(0, i + 1);
+    }
+    i++;
+  }
+  return value;
+}
+
 export function parseFlatYaml(text, name = "<yaml>") {
   const map = {};
   for (const rawLine of text.split(/\r?\n/)) {
@@ -26,9 +69,16 @@ export function parseFlatYaml(text, name = "<yaml>") {
     if (Object.hasOwn(map, key)) throw new Error(`${name}: duplicate key: ${key}`);
     let value = (m[2] ?? "").trim();
     if (value.startsWith('"')) {
-      value = JSON.parse(value);
-    } else if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
-      value = value.slice(1, -1).replace(/''/g, "'");
+      value = JSON.parse(splitQuoted(value, name, rawLine));
+    } else if (value.startsWith("'")) {
+      const scalar = splitQuoted(value, name, rawLine);
+      if (scalar.length >= 2 && scalar.endsWith("'")) {
+        value = scalar.slice(1, -1).replace(/''/g, "'");
+      } else {
+        value = stripPlainComment(value);
+      }
+    } else {
+      value = stripPlainComment(value);
     }
     map[key] = value;
   }
