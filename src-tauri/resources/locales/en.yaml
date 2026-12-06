@@ -4,6 +4,10 @@ settings: Settings
 quit: Quit
 languageLabel: Language
 languageAuto: Auto (system)
+webLead: "Copy or clear text and a coloured toast pops up in the corner of the screen — red for copy, blue for clear. Try the demo buttons below, then open Settings to tune it."
+tryCopy: Try a copy
+tryClear: Try a clear
+backToTop: Back to top
 themeLabel: Theme
 themeDark: Dark
 themeLight: Light

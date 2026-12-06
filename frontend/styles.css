@@ -633,3 +633,116 @@ body {
 .footer-meta #build-version {
   margin-left: auto;
 }
+
+/* ---- Top view (public web page only) ----
+   The web page has two views: this top view and the settings view. The two
+   are connected both ways by always-visible entries: "Settings" here, and
+   "Back to top" at the head of the settings view (.settings-nav). Neither
+   element is ever shown in the Tauri window: both stay display:none until
+   main.js (initWebViews, which runs only on the web page) marks <body>
+   with .views. The settings panel keeps its window frame on the web too
+   (Issue #29), so the page canvas stays the browser's white and this view
+   is styled for a light canvas — unlike the dark glass panel it leads to.
+   The switching itself (and the #settings hash that mirrors it) lives in
+   main.js (initWebViews). */
+#top-view {
+  display: none;
+}
+
+.settings-nav {
+  display: none;
+}
+
+/* The base body rule clips to the Tauri window (100vh, no scroll); the web
+   top view is a page, so let it size and scroll as one. */
+body.views {
+  height: auto;
+  min-height: 100vh;
+  overflow: auto;
+}
+
+body.views #top-view {
+  display: block;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+  /* Keep the fixed footer-meta from covering the demo buttons. */
+  padding-bottom: 56px;
+  color: #111;
+}
+
+body.views.view-settings #top-view {
+  display: none;
+}
+
+body.views .settings-nav {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.top-title {
+  margin: 0 0 12px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.top-lead {
+  margin: 0 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+/* Same part family as the image-picker buttons (1px border / 8px radius),
+   in dark-on-light tones for the white page canvas. */
+.top-settings-button,
+.top-demo-button {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.04);
+  color: inherit;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-settings-button {
+  padding: 10px 20px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.top-demo {
+  display: flex;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+.top-demo-button {
+  padding: 6px 12px;
+  font-size: 0.95rem;
+}
+
+/* Lives inside the dark settings panel, so it keeps the panel's tones. */
+.back-button {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 4px 0;
+  opacity: 0.85;
+}
+
+.top-settings-button:focus-visible,
+.top-demo-button:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+
+.back-button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

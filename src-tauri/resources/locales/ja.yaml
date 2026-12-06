@@ -4,6 +4,10 @@ settings: 設定
 quit: 終了
 languageLabel: 言語
 languageAuto: 自動（システム）
+webLead: テキストをコピーしたり消したりすると、画面の隅に色つきのトーストが出ます（コピーは赤、クリアは青）。下のボタンで試して、設定で好みに合わせられます。
+tryCopy: コピーを試す
+tryClear: クリアを試す
+backToTop: トップへ戻る
 themeLabel: テーマ
 themeDark: ダーク
 themeLight: ライト

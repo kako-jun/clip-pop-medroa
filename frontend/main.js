@@ -20,6 +20,10 @@ const rangeValue = document.getElementById("seconds-preview");
 const previewTextEl = document.getElementById("preview-text");
 const allOffNote = document.getElementById("all-off-note");
 const localeSelect = document.getElementById("locale-select");
+const toSettingsBtn = document.getElementById("to-settings");
+const backToTopBtn = document.getElementById("back-to-top");
+const tryCopyBtn = document.getElementById("try-copy");
+const tryClearBtn = document.getElementById("try-clear");
 const SWITCHES = {
   toast: document.getElementById("toast"),
   edge_band: document.getElementById("edge-band"),
@@ -621,11 +625,54 @@ function initHoverBehaviour() {
   });
 }
 
-// Public web page (no Tauri): the settings panel IS the app screen, so show it
-// initially. Nothing is persisted or polled; the close button is hidden because
-// #open-settings lives in the (hidden) notification menu and could not reopen it.
-// The panel keeps the same window frame as the Tauri window (Issue #29): web
-// mode does not restyle it.
+// ---------- Web views: top (normal) ⇄ settings ----------
+// Public web page only. The page has two views: the top view (what the app
+// does, a live toast demo, and the always-visible entry to settings) and the
+// settings view (with its own always-visible entry back to the top). The URL
+// hash mirrors the settings view (#settings), so the browser Back button
+// retraces the switch. The Tauri window never uses these: there the settings
+// open over the notification and close back to it, as before.
+function showSettingsView(pushHash = true) {
+  settingsPanel.classList.remove("hidden");
+  document.body.classList.add("view-settings");
+  if (pushHash && location.hash !== "#settings") {
+    history.pushState(null, "", "#settings");
+  }
+}
+
+function showTopView(pushHash = true) {
+  settingsPanel.classList.add("hidden");
+  document.body.classList.remove("view-settings");
+  if (pushHash && location.hash) {
+    history.pushState(null, "", location.pathname + location.search);
+  }
+}
+
+function initWebViews() {
+  // CSS keys both views' visibility off this class (styles.css). It is set
+  // only here, and initWebViews runs only on the web page (hydrateWeb), so
+  // the Tauri window never shows either view.
+  document.body.classList.add("views");
+  const applyHash = () => {
+    if (location.hash === "#settings") showSettingsView(false);
+    else showTopView(false);
+  };
+  toSettingsBtn.addEventListener("click", () => showSettingsView());
+  backToTopBtn.addEventListener("click", () => showTopView());
+  // The toast menu's Settings entry is another way in; keep the views in
+  // sync when it opens the panel (wireSettings' own handler unhides it too).
+  openSettingsBtn.addEventListener("click", () => showSettingsView());
+  tryCopyBtn.addEventListener("click", () => showNotification("copy", ""));
+  tryClearBtn.addEventListener("click", () => showNotification("clear", ""));
+  window.addEventListener("hashchange", applyHash);
+  applyHash();
+}
+
+// Public web page (no Tauri): the page is two views — a top view and the
+// settings view — switched with initWebViews. Nothing is persisted or polled.
+// The settings panel keeps the same window frame as the Tauri window
+// (Issue #29): web mode does not restyle it. The settings close button is
+// hidden: the way back is the "back to top" entry, not a window close.
 async function hydrateWeb() {
   await initLocale();
   state.activeConfig = normalizeConfig({
@@ -637,7 +684,7 @@ async function hydrateWeb() {
   wireSettings();
   initSettingsTabs();
   closeSettingsBtn.hidden = true;
-  openSettings();
+  initWebViews();
 }
 
 async function hydrate() {
