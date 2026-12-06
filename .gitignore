@@ -16,3 +16,4 @@ build/
 
 # Generated at Pages build time (npm run build:web)
 frontend/build-date.json
+frontend/locales/

@@ -270,6 +270,19 @@ body {
   cursor: pointer;
 }
 
+.settings header .header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Language switcher in the settings header: the shared .select part, sized
+   down to sit next to the close button. */
+.locale-select {
+  font-size: 0.85rem;
+  padding: 4px 8px;
+}
+
 .settings .settings-body {
   display: flex;
   flex-direction: column;

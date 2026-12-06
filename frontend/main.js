@@ -19,6 +19,7 @@ const rangeInput = document.getElementById("display-seconds");
 const rangeValue = document.getElementById("seconds-preview");
 const previewTextEl = document.getElementById("preview-text");
 const allOffNote = document.getElementById("all-off-note");
+const localeSelect = document.getElementById("locale-select");
 const SWITCHES = {
   toast: document.getElementById("toast"),
   edge_band: document.getElementById("edge-band"),
@@ -68,6 +69,7 @@ const state = {
   activeConfig: null,
   pendingConfig: null,
   messages: {},
+  resolvedLocale: "en",
   hideTimer: null,
   pollTimer: null,
   saveTimer: null,
@@ -116,6 +118,94 @@ function applyLocaleToDom() {
       el.setAttribute("aria-label", state.messages[key]);
     }
   });
+}
+
+// ---------- Locale (language) ----------
+// The dictionary's single source of truth is src-tauri/resources/locales.
+// Tauri reads it through the Rust `load_locale` command; the public web page
+// fetches the JSON generated from the same YAML by scripts/build-locales.mjs.
+// The default is auto-detection (browser / OS language); a manual choice in
+// the settings header is stored and wins from the next start on.
+const LOCALE_STORAGE_KEY = "medroa.locale";
+const SUPPORTED_LOCALES = ["en", "ja"];
+
+// Same fallback order as the Rust `locale_candidates`: progressively shorter
+// prefixes of the lowercased code, with "en" guaranteed last.
+function localeCandidates(raw) {
+  const parts = String(raw || "en")
+    .toLowerCase()
+    .split(/[-_]/)
+    .filter(Boolean);
+  const result = [];
+  while (parts.length) {
+    result.push(parts.join("_"));
+    parts.pop();
+  }
+  if (!result.includes("en")) result.push("en");
+  return result;
+}
+
+function storedLocaleChoice() {
+  try {
+    const value = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    return SUPPORTED_LOCALES.includes(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeLocaleChoice(choice) {
+  try {
+    if (choice) window.localStorage.setItem(LOCALE_STORAGE_KEY, choice);
+    else window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+  } catch {
+    // Storage unavailable (private mode etc.): the choice still applies to
+    // this session, it just is not remembered.
+  }
+}
+
+async function loadLocaleMessages() {
+  const choice = storedLocaleChoice();
+  const wanted = choice || navigator.language || "en";
+  const resolved = localeCandidates(wanted).find((c) => SUPPORTED_LOCALES.includes(c)) || "en";
+  if (tauri) {
+    try {
+      const messages = await tauri.invoke("load_locale", { locale: wanted });
+      return { messages, resolved };
+    } catch (error) {
+      console.warn("locale fallback", error);
+      return { messages: {}, resolved };
+    }
+  }
+  // Web: try the generated JSON per candidate, most specific first.
+  for (const candidate of localeCandidates(wanted)) {
+    if (!SUPPORTED_LOCALES.includes(candidate)) continue;
+    try {
+      const response = await fetch(`locales/${candidate}.json`, { cache: "no-store" });
+      if (!response.ok) continue;
+      return { messages: await response.json(), resolved: candidate };
+    } catch {
+      // Missing file (build step not run) or offline: try the next candidate.
+    }
+  }
+  // No dictionary loaded: the UI falls back to the English strings baked
+  // into the HTML, so report "en" as the resolved locale.
+  return { messages: {}, resolved: "en" };
+}
+
+async function initLocale() {
+  const { messages, resolved } = await loadLocaleMessages();
+  state.messages = messages;
+  state.resolvedLocale = resolved;
+  if (localeSelect) localeSelect.value = storedLocaleChoice() || "auto";
+  document.documentElement.lang = resolved;
+  applyLocaleToDom();
+}
+
+async function setLocaleChoice(choice) {
+  storeLocaleChoice(choice === "auto" ? null : choice);
+  await initLocale();
+  updatePreviewText();
 }
 
 function updateCorner(element, corner) {
@@ -420,6 +510,12 @@ function wireSettings() {
     persistConfig();
   });
 
+  if (localeSelect) {
+    localeSelect.addEventListener("change", () => {
+      setLocaleChoice(localeSelect.value);
+    });
+  }
+
   async function pickImage(kind) {
     if (!state.pendingConfig || !dialog?.open) return;
     const selected = await dialog.open({
@@ -530,9 +626,9 @@ function initHoverBehaviour() {
 // #open-settings lives in the (hidden) notification menu and could not reopen it.
 // The .web class on <body> drops the panel's window frame in CSS: on the web
 // the page itself is the settings screen, not a window floating inside it.
-function hydrateWeb() {
+async function hydrateWeb() {
   document.body.classList.add("web");
-  state.messages = {};
+  await initLocale();
   state.activeConfig = normalizeConfig({
     ...DEFAULTS,
     custom_images: { copy: "", clear: "" },
@@ -550,14 +646,7 @@ async function hydrate() {
     hydrateWeb();
     return;
   }
-  try {
-    const localeCode = navigator.language || "en";
-    state.messages = await tauri.invoke("load_locale", { locale: localeCode });
-  } catch (error) {
-    console.warn("locale fallback", error);
-    state.messages = {};
-  }
-  applyLocaleToDom();
+  await initLocale();
 
   try {
     const config = await tauri.invoke("load_config");

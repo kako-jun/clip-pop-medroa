@@ -53,7 +53,9 @@ cargo clippy               # Rustコードをリント (src-tauri/から)
 
 ## 公開サイト（medroa.llll-ll.com）
 
-- Cloudflare Pages が `frontend/` を配信する。出力ディレクトリ `frontend`、ビルドコマンド `npm run build:web`（`scripts/build-date.mjs` が JST のビルド日を `frontend/build-date.json` に生成。gitignore 済み・同日は同表記）
+- Cloudflare Pages が `frontend/` を配信する。出力ディレクトリ `frontend`、ビルドコマンド `npm run build:web`（`scripts/build-date.mjs` が JST のビルド日を `frontend/build-date.json` に生成。gitignore 済み・同日は同表記。あわせて `scripts/build-locales.mjs` が正本 `src-tauri/resources/locales/*.yaml` から `frontend/locales/*.json` を生成する。gitignore 済み。辞書の正本は YAML のみで、Web 版はこの JSON を読む）
+- 言語は自動認識（`navigator.language`）がデフォルト。設定ヘッダのセレクトで手動切替でき、選択は localStorage `medroa.locale` に保存されて次回以降も使われる。Tauri 版は Rust の `load_locale`、Web 版は生成 JSON の fetch と、読み込み経路だけが異なる
+- 新しいロケールを足すときは、`src-tauri/resources/locales/` への YAML 追加だけでは足りず、`frontend/main.js` の `SUPPORTED_LOCALES` と `frontend/index.html` の言語セレクトの `<option>` にも追加が要る
 - `frontend/index.html` は Tauri のメイン窓と共有。最下部の `#footer-meta`（左 `N views` / 右 `vYYYY-MM-DD`）は `frontend/footer-meta.js` が **`window.__TAURI__` が無いときだけ**表示する。Tauri 窓では何も表示せず、API も呼ばない（CSP の connect-src を足す必要もない）。同じく Tauri 外では `main.js` の `hydrateWeb()` が**設定パネルを初期表示**する（アプリ本体の画面のため。保存・クリップボード監視はしない。`#open-settings` は通知メニュー側にあり再度開けないので閉じるボタンは隠す）
 - 訪問カウンタ: Nostalgic Counter ID `medroa-e0d973b0`。読込ごとに `https://api.nostalgic.llll-ll.com/visit?action=increment&id=medroa-e0d973b0&format=text` を `cache: no-store` で呼ぶ。失敗・非数字・build-date.json 欠落時は該当部分を表示しない
 - `overlay.html` には触れない（Rust が eval で操作する窓）

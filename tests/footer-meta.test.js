@@ -95,7 +95,10 @@ test("static: markup, [hidden] rules, build script, overlay untouched", () => {
   );
   assert.ok(!readRepoFile("frontend/overlay.html").includes("footer-meta"));
   assert.match(readRepoFile("scripts/build-date.mjs"), /9 \* 60 \* 60 \* 1000/);
-  assert.match(readRepoFile("package.json"), /"build:web": "node scripts\/build-date\.mjs"/);
+  assert.match(
+    readRepoFile("package.json"),
+    /"build:web": "node scripts\/build-date\.mjs && node scripts\/build-locales\.mjs"/
+  );
 });
 
 test("static: footer text is dark enough on the white web canvas (contrast >= 4.5)", () => {
