@@ -22,8 +22,9 @@ const allOffNote = document.getElementById("all-off-note");
 const localeSelect = document.getElementById("locale-select");
 const toSettingsBtn = document.getElementById("to-settings");
 const backToTopBtn = document.getElementById("back-to-top");
-const tryCopyBtn = document.getElementById("try-copy");
-const tryClearBtn = document.getElementById("try-clear");
+const sceneBand = document.getElementById("scene-band");
+const demoBand = document.getElementById("demo-band");
+const demoScreen = document.getElementById("demo-screen");
 const SWITCHES = {
   toast: document.getElementById("toast"),
   edge_band: document.getElementById("edge-band"),
@@ -648,6 +649,41 @@ function showTopView(pushHash = true) {
   }
 }
 
+// ---------- Web demo (landing page) ----------
+// The real band / full-screen flashes are driven by the Rust side through a
+// separate overlay window, which the web page does not have. The demo
+// replays the same recipe (frontend/overlay.js: the event colour peaking at
+// 30% of the duration) on page-level layers, so visitors can feel all three
+// notification methods. Strengths come from the live config, like the real
+// thing: flash length and opacities are the settings' own values.
+const DEMO_COLORS = { copy: "255, 59, 48", clear: "10, 132, 255" };
+
+function animateDemoFlash(el, kind, peak, durationMs) {
+  if (!el || typeof el.animate !== "function") return;
+  el.style.background = `rgb(${DEMO_COLORS[kind] || DEMO_COLORS.copy})`;
+  el.animate([{ opacity: 0 }, { opacity: peak, offset: 0.3 }, { opacity: 0 }], {
+    duration: durationMs,
+    easing: "ease-in-out",
+    fill: "none",
+  });
+}
+
+function runWebDemo(kind) {
+  const cfg = state.activeConfig || DEFAULTS;
+  if (kind === "copy" || kind === "clear") {
+    showNotification(kind, "");
+    // The hero scene's own edge band flashes too, like the real overlay.
+    animateDemoFlash(sceneBand, kind, cfg.edge_band_opacity, cfg.flash_ms);
+  } else if (kind === "band") {
+    showNotification("copy", "");
+    demoBand.style.width = `${cfg.edge_band_width}px`;
+    animateDemoFlash(demoBand, "copy", cfg.edge_band_opacity, cfg.flash_ms);
+  } else if (kind === "flash") {
+    showNotification("clear", "");
+    animateDemoFlash(demoScreen, "clear", cfg.screen_flash_opacity, cfg.flash_ms);
+  }
+}
+
 function initWebViews() {
   // CSS keys both views' visibility off this class (styles.css). It is set
   // only here, and initWebViews runs only on the web page (hydrateWeb), so
@@ -658,14 +694,28 @@ function initWebViews() {
     else showTopView(false);
   };
   toSettingsBtn.addEventListener("click", () => showSettingsView());
+  // The landing page repeats the settings entry (hero / editions / footer);
+  // every element marked data-open-settings is the same way in.
+  document.querySelectorAll("[data-open-settings]").forEach((el) => {
+    if (el !== toSettingsBtn) el.addEventListener("click", () => showSettingsView());
+  });
   backToTopBtn.addEventListener("click", () => showTopView());
   // The toast menu's Settings entry is another way in; keep the views in
   // sync when it opens the panel (wireSettings' own handler unhides it too).
   openSettingsBtn.addEventListener("click", () => showSettingsView());
-  tryCopyBtn.addEventListener("click", () => showNotification("copy", ""));
-  tryClearBtn.addEventListener("click", () => showNotification("clear", ""));
+  // Every demo trigger on the landing page (hero demo buttons, colour
+  // cards, feature chips) carries data-demo with the demo kind.
+  document.querySelectorAll("[data-demo]").forEach((el) => {
+    el.addEventListener("click", () => runWebDemo(el.dataset.demo));
+  });
   window.addEventListener("hashchange", applyHash);
   applyHash();
+  // First impression: fire the copy toast once shortly after load, so the
+  // first screen already shows what the app does — but only when the top
+  // view is what is on screen.
+  if (location.hash !== "#settings") {
+    setTimeout(() => runWebDemo("copy"), 900);
+  }
 }
 
 // Public web page (no Tauri): the page is two views — a top view and the

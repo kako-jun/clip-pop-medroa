@@ -101,15 +101,22 @@ test("static: markup, [hidden] rules, build script, overlay untouched", () => {
   );
 });
 
-test("static: footer text is dark enough on the white web canvas (contrast >= 4.5)", () => {
+test("static: footer text is light enough on the dark web canvas (contrast >= 4.5)", () => {
+  // Issue #32: the web canvas is the dark wallpaper gradient; its resting
+  // base colour (the gradient's end / background-color) is the reference.
   const rule = css.match(/\.footer-meta\s*\{([^}]*)\}/)[1];
   const color = rule.match(/color:\s*#([0-9a-f]{3}|[0-9a-f]{6})\b/i)[1];
   const hex = color.length === 3 ? [...color].map((c) => c + c).join("") : color;
   const opacity = Number(rule.match(/opacity:\s*([\d.]+)/)[1]);
+  const baseHex = css.match(/body\.views \.lp-wallpaper \{[^}]*background-color:\s*#([0-9a-f]{6})/i)[1];
   const lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const lum = (rgb) => {
+    const [r, g, b] = rgb.map(lin);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
   const ch = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const blended = ch.map((c) => c * opacity + 255 * (1 - opacity));
-  const [r, g, b] = blended.map(lin);
-  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  assert.ok(1.05 / (L + 0.05) >= 4.5, `contrast ${(1.05 / (L + 0.05)).toFixed(2)}`);
+  const bg = [0, 2, 4].map((i) => parseInt(baseHex.slice(i, i + 2), 16));
+  const blended = ch.map((c, i) => c * opacity + bg[i] * (1 - opacity));
+  const contrast = (lum(blended) + 0.05) / (lum(bg) + 0.05);
+  assert.ok(contrast >= 4.5, `contrast ${contrast.toFixed(2)}`);
 });
