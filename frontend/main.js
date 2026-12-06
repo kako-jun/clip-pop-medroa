@@ -644,7 +644,10 @@ function showSettingsView(pushHash = true) {
 function showTopView(pushHash = true) {
   settingsPanel.classList.add("hidden");
   document.body.classList.remove("view-settings");
-  if (pushHash && location.hash) {
+  // Only the #settings hash is this switch's own to remove. Unrelated
+  // hashes (the landing page's section anchors, e.g. #demo) are not ours
+  // and must survive the trip back to the top view.
+  if (pushHash && location.hash === "#settings") {
     history.pushState(null, "", location.pathname + location.search);
   }
 }
@@ -655,7 +658,9 @@ function showTopView(pushHash = true) {
 // replays the same recipe (frontend/overlay.js: the event colour peaking at
 // 30% of the duration) on page-level layers, so visitors can feel all three
 // notification methods. Strengths come from the live config, like the real
-// thing: flash length and opacities are the settings' own values.
+// thing: flash length and opacities are the settings' own values, and the
+// band / full-screen methods fire only while their switch is on (the toast
+// itself is gated by cfg.toast inside showNotification, as in the app).
 const DEMO_COLORS = { copy: "255, 59, 48", clear: "10, 132, 255" };
 
 function animateDemoFlash(el, kind, peak, durationMs) {
@@ -672,15 +677,22 @@ function runWebDemo(kind) {
   const cfg = state.activeConfig || DEFAULTS;
   if (kind === "copy" || kind === "clear") {
     showNotification(kind, "");
-    // The hero scene's own edge band flashes too, like the real overlay.
-    animateDemoFlash(sceneBand, kind, cfg.edge_band_opacity, cfg.flash_ms);
+    // The hero scene's own edge band flashes too, like the real overlay —
+    // and only while the band method is switched on, like the real thing.
+    if (cfg.edge_band) {
+      animateDemoFlash(sceneBand, kind, cfg.edge_band_opacity, cfg.flash_ms);
+    }
   } else if (kind === "band") {
     showNotification("copy", "");
-    demoBand.style.width = `${cfg.edge_band_width}px`;
-    animateDemoFlash(demoBand, "copy", cfg.edge_band_opacity, cfg.flash_ms);
+    if (cfg.edge_band) {
+      demoBand.style.width = `${cfg.edge_band_width}px`;
+      animateDemoFlash(demoBand, "copy", cfg.edge_band_opacity, cfg.flash_ms);
+    }
   } else if (kind === "flash") {
     showNotification("clear", "");
-    animateDemoFlash(demoScreen, "clear", cfg.screen_flash_opacity, cfg.flash_ms);
+    if (cfg.screen_flash) {
+      animateDemoFlash(demoScreen, "clear", cfg.screen_flash_opacity, cfg.flash_ms);
+    }
   }
 }
 
@@ -712,9 +724,13 @@ function initWebViews() {
   applyHash();
   // First impression: fire the copy toast once shortly after load, so the
   // first screen already shows what the app does — but only when the top
-  // view is what is on screen.
+  // view is what is on screen. The visitor may have opened the settings
+  // within the delay, so the view is re-checked when the timer fires, not
+  // just when it is armed.
   if (location.hash !== "#settings") {
-    setTimeout(() => runWebDemo("copy"), 900);
+    setTimeout(() => {
+      if (!document.body.classList.contains("view-settings")) runWebDemo("copy");
+    }, 900);
   }
 }
 

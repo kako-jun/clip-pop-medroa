@@ -33,8 +33,11 @@ function stripPlainComment(value) {
 
 // Split a value that starts with a quote into the quoted scalar and what
 // follows it. Only whitespace and an optional comment may follow the
-// closing quote; anything else is a build error. An unterminated scalar is
-// returned whole so the caller's scalar parsing raises the error.
+// closing quote, and the comment must be separated by whitespace (YAML
+// requires the separation, and serde_yml rejects `"x"#c`); anything else
+// is a build error. An unterminated scalar is a build error here too:
+// serde_yml rejects it, and silently treating it as a plain scalar (the
+// old single-quote fallback) would let the two builds diverge.
 function splitQuoted(value, name, rawLine) {
   const quote = value[0];
   let i = 1;
@@ -50,12 +53,12 @@ function splitQuoted(value, name, rawLine) {
         continue;
       }
       const rest = value.slice(i + 1);
-      if (!/^\s*(#.*)?$/.test(rest)) throw new Error(`${name}: cannot parse line: ${rawLine}`);
+      if (!/^$|^\s+(#.*)?$/.test(rest)) throw new Error(`${name}: cannot parse line: ${rawLine}`);
       return value.slice(0, i + 1);
     }
     i++;
   }
-  return value;
+  throw new Error(`${name}: cannot parse line: ${rawLine}`);
 }
 
 export function parseFlatYaml(text, name = "<yaml>") {
@@ -68,17 +71,21 @@ export function parseFlatYaml(text, name = "<yaml>") {
     const key = m[1];
     if (Object.hasOwn(map, key)) throw new Error(`${name}: duplicate key: ${key}`);
     let value = (m[2] ?? "").trim();
+    // A missing or comment-only value is an empty entry here, but serde_yml
+    // reads it as null, which fails the Rust side's HashMap<String, String>
+    // parse outright. Error at build time instead of silently shipping ""
+    // to the web build only. A quoted "" is a real empty string on both
+    // sides and stays allowed.
+    if (value === "") throw new Error(`${name}: empty value for key: ${key}`);
     if (value.startsWith('"')) {
       value = JSON.parse(splitQuoted(value, name, rawLine));
     } else if (value.startsWith("'")) {
-      const scalar = splitQuoted(value, name, rawLine);
-      if (scalar.length >= 2 && scalar.endsWith("'")) {
-        value = scalar.slice(1, -1).replace(/''/g, "'");
-      } else {
-        value = stripPlainComment(value);
-      }
+      value = splitQuoted(value, name, rawLine)
+        .slice(1, -1)
+        .replace(/''/g, "'");
     } else {
       value = stripPlainComment(value);
+      if (value === "") throw new Error(`${name}: empty value for key: ${key}`);
     }
     map[key] = value;
   }

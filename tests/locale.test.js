@@ -204,6 +204,26 @@ test("parseFlatYaml: 引用符内の # は値の一部、閉じ引用符の後�
   assert.throws(() => parseFlatYaml('a: "x" 余計な字\n'), /cannot parse line/);
 });
 
+test("parseFlatYaml: 閉じ引用符の直後のコメントには空白が要る (serde_yml と一致)", () => {
+  // `"x"#c` は YAML では分離の空白が無いため不正で、serde_yml もエラーにする。
+  // 空白を挟んだ形は従来どおり読める。
+  assert.throws(() => parseFlatYaml('a: "x"#c\n'), /cannot parse line/);
+  assert.throws(() => parseFlatYaml("a: 'x'#c\n"), /cannot parse line/);
+  assert.deepEqual(parseFlatYaml('a: "x" #c\n'), { a: "x" });
+});
+
+test("parseFlatYaml: 閉じていない引用符はエラー (単一引用符も黙って通さない)", () => {
+  assert.throws(() => parseFlatYaml("a: 'unterminated\n"), /cannot parse line/);
+  assert.throws(() => parseFlatYaml('a: "unterminated\n'), /cannot parse line/);
+});
+
+test("parseFlatYaml: 空値はエラー (serde_yml は null と読み Rust 側で失敗する)", () => {
+  assert.throws(() => parseFlatYaml("a:\n"), /empty value for key: a/);
+  assert.throws(() => parseFlatYaml("a: # コメントだけ\n"), /empty value for key: a/);
+  // 引用符で明示した空文字列は両側とも正規の値として通る
+  assert.deepEqual(parseFlatYaml('a: ""\n'), { a: "" });
+});
+
 test("buildLocales: 実 YAML から ja/en の JSON を生成し、キー集合が一致する", async () => {
   const outDir = await mkdtemp(path.join(tmpdir(), "medroa-locales-"));
   try {
