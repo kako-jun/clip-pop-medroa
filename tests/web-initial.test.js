@@ -22,7 +22,7 @@ async function runHydrateWeb() {
     wireSettings: () => calls.push("wire"),
     initSettingsTabs: () => calls.push("tabs"),
     closeSettingsBtn,
-    openSettings: () => calls.push("open"),
+    initWebViews: () => calls.push("views"),
   };
   await new Function(...Object.keys(deps), code)(...Object.values(deps));
   return { calls, state, closeSettingsBtn, bodyClasses };
@@ -35,11 +35,15 @@ test("hydrate: Tauri 無しは hydrateWeb に分岐し、Tauri 有りの経路�
   assert.match(hydrate, /startPolling\(\)/);
 });
 
-test("hydrateWeb: 設定パネルを開き、閉じるボタンは隠し、例外を出さない", async () => {
+test("hydrateWeb: ビュー切替を初期化し、閉じるボタンは隠し、例外を出さない", async () => {
   const { calls, state, closeSettingsBtn } = await runHydrateWeb();
-  assert.equal(calls.at(-1), "open", "最後に openSettings");
+  assert.equal(calls.at(-1), "views", "最後に initWebViews (初期表示はトップビュー)");
   assert.ok(calls.includes("wire") && calls.includes("tabs"));
-  assert.equal(closeSettingsBtn.hidden, true, "再度開けないので閉じるボタンは出さない");
+  assert.equal(
+    closeSettingsBtn.hidden,
+    true,
+    "戻り先は「トップへ戻る」入口が担うので閉じるボタンは出さない"
+  );
   assert.equal(state.pendingConfig.normalized, true);
 });
 
@@ -55,7 +59,10 @@ test("hydrateWeb は polling / invoke を起動しない", () => {
 });
 
 test("CSS: 狭い幅でプレビューが設定本体からはみ出さない", () => {
-  assert.match(css, /\.preview-section \.notification\.preview \{[^}]*max-width: min\(100%, 360px\)/);
+  assert.match(
+    css,
+    /\.preview-section \.notification\.preview \{[^}]*max-width: min\(100%, 360px\)/
+  );
 });
 
 // Issue #29: the settings panel keeps its window frame in web mode too

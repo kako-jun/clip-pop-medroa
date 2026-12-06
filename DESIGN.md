@@ -227,7 +227,7 @@ Corner classes: bottom-right/left, top-right/left. Offset `32px` from edges.
 
 Desktop-only Tauri app. Fixed window sizes (420×260 / 460×640 with settings). No breakpoints.
 
-Public web page (no Tauri): the settings panel is shown initially as the app screen (no close button, nothing saved); the footer counter/version sits below it. The panel keeps its 32px inset, so it scales down to 390px wide without horizontal scroll. The framed panel styling in §4 applies in web mode too — the settings screen keeps the same window frame in both apps and both modes (Issue #29; the frameless web variant from #22 was reverted).
+Public web page (no Tauri): the page has two views — a top view and the settings view — connected both ways by always-visible entries: "Settings" on the top view (which also carries a live toast demo) and "Back to top" at the head of the settings view (the window's close button is hidden on the web); the URL hash mirrors the settings view (`#settings`), so browser Back retraces the switch. Nothing is saved from the web page. The settings panel keeps its window frame on the web too — it keeps its 32px inset and the framed panel styling in §4 applies in both apps and both modes (Issue #29; the frameless web variant from #22 was reverted). The footer counter/version sits below.
 
 ## 9. Agent Prompt Guide
 

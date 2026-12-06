@@ -35,7 +35,39 @@
       </div>
     </div>
 
+    <!-- Public web page only: the top (normal) view. hydrateWeb() shows it and
+         switches between it and the settings view; the Tauri window never
+         displays it (styles.css shows it only when main.js has marked <body>
+         with .views, which happens on the web page only). -->
+    <main id="top-view">
+      <h1 class="top-title">Clip Pop Medroa</h1>
+      <p class="top-lead" data-locale-key="webLead">
+        Copy or clear text and a coloured toast pops up in the corner of the screen — red for copy,
+        blue for clear. Try the demo buttons below, then open Settings to tune it.
+      </p>
+      <button id="to-settings" class="top-settings-button" type="button">
+        <span class="icon" data-icon="settings" aria-hidden="true"></span>
+        <span data-locale-key="settings">Settings</span>
+      </button>
+      <div class="top-demo">
+        <button id="try-copy" class="top-demo-button" type="button" data-locale-key="tryCopy">
+          Try a copy
+        </button>
+        <button id="try-clear" class="top-demo-button" type="button" data-locale-key="tryClear">
+          Try a clear
+        </button>
+      </div>
+    </main>
+
     <section id="settings-panel" class="settings hidden">
+      <!-- Public web page only: the way back to the top view (the close button
+           is hidden there). Never displayed in the Tauri window. -->
+      <nav class="settings-nav">
+        <button id="back-to-top" class="back-button" type="button">
+          <span aria-hidden="true">←</span>
+          <span data-locale-key="backToTop">Back to top</span>
+        </button>
+      </nav>
       <header>
         <div class="title">Clip Pop Medroa</div>
         <div class="header-controls">
