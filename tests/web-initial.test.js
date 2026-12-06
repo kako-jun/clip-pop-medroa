@@ -58,30 +58,24 @@ test("CSS: 狭い幅でプレビューが設定本体からはみ出さない", 
   assert.match(css, /\.preview-section \.notification\.preview \{[^}]*max-width: min\(100%, 360px\)/);
 });
 
-// Issue #22: on the web the page itself is the settings screen. hydrateWeb
-// marks the page with body.web, and CSS drops the panel's window frame only
-// under that class; the Tauri window keeps the framed panel.
-test("hydrateWeb: body に web クラスを付ける (ページ自体を設定画面にする印)", async () => {
+// Issue #29: the settings panel keeps its window frame in web mode too
+// (unified with the Tauri window and with keyboardrum). The frameless web
+// variant from Issue #22 is reverted: hydrateWeb adds no class, and no CSS
+// rule restyles the panel for web mode.
+test("hydrateWeb: body に web クラスを付けない (枠外しの印は廃止)", async () => {
   const { bodyClasses } = await runHydrateWeb();
-  assert.deepEqual(bodyClasses, ["web"]);
+  assert.deepEqual(bodyClasses, []);
 });
 
-test("CSS: body.web では設定パネルの窓枠 (inset・角丸・影・ぼかし) を外す", () => {
-  assert.match(css, /body\.web \.settings \{[^}]*position: static/);
-  assert.match(css, /body\.web \.settings \{[^}]*border-radius: 0/);
-  assert.match(css, /body\.web \.settings \{[^}]*box-shadow: none/);
-  assert.match(css, /body\.web \.settings \{[^}]*backdrop-filter: none/);
-  assert.match(css, /body\.web \.settings \.settings-body \{[^}]*max-height: none/);
+test("CSS: 枠外し規則 (body.web) が残っていない", () => {
+  assert.doesNotMatch(css, /body\.web/);
+  assert.doesNotMatch(css, /#121218/);
 });
 
-test("CSS: body.web のページ地はパネル色のベタで、スクロールはページ全体", () => {
-  assert.match(css, /body\.web \{[^}]*background: #121218/);
-  assert.match(css, /body\.web \{[^}]*overflow: auto/);
-});
-
-test("CSS: Tauri 窓のパネル規則は従来どおり (inset 32px・角丸 18px・影)", () => {
+test("CSS: 設定パネルの基本規則は窓枠付き (inset 32px・角丸 18px・影・ぼかし) で Web でも共通", () => {
   const base = css.slice(css.indexOf(".settings {"), css.indexOf(".settings header"));
   assert.match(base, /inset: 32px/);
   assert.match(base, /border-radius: 18px/);
   assert.match(base, /box-shadow: 0 20px 50px/);
+  assert.match(base, /backdrop-filter: blur\(16px\)/);
 });
