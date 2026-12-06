@@ -620,3 +620,40 @@ body {
 .footer-meta #build-version {
   margin-left: auto;
 }
+
+/* ---- Public web page (no Tauri): the page itself is the settings screen ----
+   hydrateWeb() adds .web to <body>. The settings panel must not float inside
+   the browser page as a rounded "window": it loses the frame (inset, radius,
+   shadow, blur) and the page canvas takes the panel colour, so what remains
+   is a plain settings page that scrolls as a page. The Tauri window keeps
+   the framed panel above; nothing in this block applies there. */
+body.web {
+  /* Solid form of the panel's rgba(18, 18, 24, 0.88). */
+  background: #121218;
+  height: auto;
+  overflow: auto;
+}
+
+body.web .settings {
+  position: static;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  max-width: 760px;
+  min-height: 100vh;
+  margin: 0 auto;
+  /* Keep the fixed footer-meta from covering the last rows. */
+  padding-bottom: 56px;
+}
+
+body.web .settings .settings-body {
+  max-height: none;
+  overflow-y: visible;
+}
+
+/* The footer sits on the dark page canvas now, not on white: #fff at the
+   footer's 0.6 opacity is ~#a3a3a3 on #121218, about 7:1. */
+body.web .footer-meta {
+  color: #fff;
+}
