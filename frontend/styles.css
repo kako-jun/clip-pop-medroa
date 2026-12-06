@@ -620,8 +620,9 @@ body {
   gap: 12px;
   padding: 8px 16px;
   font-size: 12px;
-  /* The web page canvas is white; :root's #fff would be invisible. #111 at 0.6 = ~#707070, 4.95:1 on white. */
-  color: #111;
+  /* The web page canvas is the dark wallpaper gradient (see .lp-wallpaper);
+     :root's #fff at 0.6 opacity reads as a subdued light grey on it. */
+  color: #fff;
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -634,17 +635,19 @@ body {
   margin-left: auto;
 }
 
-/* ---- Top view (public web page only) ----
+/* ---- Top view: landing page (public web page only) ----
    The web page has two views: this top view and the settings view. The two
-   are connected both ways by always-visible entries: "Settings" here, and
-   "Back to top" at the head of the settings view (.settings-nav). Neither
-   element is ever shown in the Tauri window: both stay display:none until
-   main.js (initWebViews, which runs only on the web page) marks <body>
-   with .views. The settings panel keeps its window frame on the web too
-   (Issue #29), so the page canvas stays the browser's white and this view
-   is styled for a light canvas — unlike the dark glass panel it leads to.
-   The switching itself (and the #settings hash that mirrors it) lives in
-   main.js (initWebViews). */
+   are connected both ways by always-visible entries: the "Settings" links
+   here (hero / editions / footer), and "Back to top" at the head of the
+   settings view (.settings-nav). Neither is ever shown in the Tauri window:
+   both stay display:none until main.js (initWebViews, which runs only on
+   the web page) marks <body> with .views. The settings panel keeps its
+   window frame on the web too (Issue #29).
+   The top view is a landing page (Issue #32): its canvas is not an app
+   surface but the scene the app lives in — a desktop-wallpaper-like dark
+   gradient (.lp-wallpaper, behind both web views) — with the app's glass
+   surfaces on top of it. The switching itself (and the #settings hash that
+   mirrors it) lives in main.js (initWebViews). */
 #top-view {
   display: none;
 }
@@ -653,22 +656,37 @@ body {
   display: none;
 }
 
+.lp-wallpaper {
+  display: none;
+}
+
+body.views .lp-wallpaper {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(900px 500px at 85% -5%, rgba(10, 132, 255, 0.35), transparent 60%),
+    radial-gradient(800px 480px at 8% 12%, rgba(255, 59, 48, 0.28), transparent 60%),
+    linear-gradient(160deg, #1b2340 0%, #141a2e 45%, #0d1020 100%);
+  background-color: #0d1020;
+}
+
 /* The base body rule clips to the Tauri window (100vh, no scroll); the web
-   top view is a page, so let it size and scroll as one. */
+   page is a page, so let it size and scroll as one. */
 body.views {
   height: auto;
   min-height: 100vh;
   overflow: auto;
+  background-color: #0d1020;
 }
 
 body.views #top-view {
   display: block;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 24px;
-  /* Keep the fixed footer-meta from covering the demo buttons. */
+  /* Keep the fixed footer-meta from covering the landing footer. */
   padding-bottom: 56px;
-  color: #111;
+  color: #f5f5f7;
+  line-height: 1.7;
 }
 
 body.views.view-settings #top-view {
@@ -680,48 +698,525 @@ body.views .settings-nav {
   margin-bottom: 8px;
 }
 
-.top-title {
-  margin: 0 0 12px;
-  font-size: 1.3rem;
+.lp-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- landing header ---------- */
+.lp-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(16px);
+  background: rgba(13, 16, 32, 0.6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lp-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 60px;
+}
+
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
 }
 
-.top-lead {
-  margin: 0 0 24px;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: rgba(0, 0, 0, 0.75);
-}
-
-/* Same part family as the image-picker buttons (1px border / 8px radius),
-   in dark-on-light tones for the white page canvas. */
-.top-settings-button,
-.top-demo-button {
-  border: 1px solid rgba(0, 0, 0, 0.35);
-  background: rgba(0, 0, 0, 0.04);
-  color: inherit;
+.lp-brand-mark {
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
-  cursor: pointer;
+  background:
+    linear-gradient(rgba(255, 59, 48, 0.45), rgba(10, 132, 255, 0.45)), rgba(0, 0, 0, 0.5);
+  font-size: 1.1rem;
+}
+
+.lp-nav {
+  margin-left: auto;
+  display: flex;
+  gap: 22px;
+  font-size: 0.92rem;
+}
+
+.lp-nav a {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+}
+
+.lp-nav a:hover {
+  color: #f5f5f7;
+}
+
+/* ---------- landing buttons ---------- */
+.lp-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-.top-settings-button {
+  border-radius: 8px;
   padding: 10px 20px;
   font-size: 1rem;
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+  font-family: inherit;
 }
 
-.top-demo {
+.lp-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.lp-btn-primary {
+  background: #0a84ff;
+  border-color: transparent;
+  color: #fff;
+}
+
+.lp-btn-primary:hover {
+  background: #2f97ff;
+}
+
+.lp-btn-small {
+  padding: 6px 14px;
+  font-size: 0.92rem;
+}
+
+.lp-text-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.lp-text-link:hover {
+  color: #f5f5f7;
+}
+
+/* ---------- hero ---------- */
+.lp-hero {
+  padding: 72px 0 40px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.lp-eyebrow {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 2px 12px;
+  margin: 0 0 20px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.lp-h1 {
+  font-size: 2.9rem;
+  line-height: 1.25;
+  margin: 0 0 20px;
+  font-weight: 800;
+}
+
+.lp-c-copy {
+  color: #ff6f66;
+}
+
+.lp-c-clear {
+  color: #4da3ff;
+}
+
+.lp-sub {
+  font-size: 1.08rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0 0 32px;
+}
+
+.lp-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.lp-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-proof li::before {
+  content: "✓ ";
+  color: #4da3ff;
+}
+
+.lp-settings-line {
+  margin: 18px 0 0;
+}
+
+/* hero desktop scene */
+.lp-scene {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(420px 240px at 85% 0%, rgba(10, 132, 255, 0.5), transparent 65%),
+    radial-gradient(380px 220px at 10% 100%, rgba(255, 59, 48, 0.4), transparent 65%),
+    linear-gradient(150deg, #2a3560, #171d38);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  min-height: 340px;
+  padding: 18px;
+}
+
+.lp-scene-window {
+  background: rgba(255, 255, 255, 0.92);
+  color: #22242a;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 0.92rem;
+  max-width: 78%;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+}
+
+.lp-win-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.lp-win-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+  display: block;
+}
+
+.lp-scene-window p {
+  margin: 0 0 6px;
+}
+
+.lp-hl {
+  background: rgba(10, 132, 255, 0.25);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.lp-scene-muted {
+  opacity: 0.55;
+}
+
+.lp-scene-caption {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.lp-scene-band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lp-demo-row {
   display: flex;
   gap: 12px;
-  margin-top: 40px;
+  margin-top: 20px;
+  flex-wrap: wrap;
 }
 
-.top-demo-button {
-  padding: 6px 12px;
-  font-size: 0.95rem;
+.lp-demo-btn {
+  flex: 1;
+  min-width: 150px;
+  justify-content: center;
+}
+
+.lp-demo-copy {
+  border-color: rgba(255, 59, 48, 0.65);
+}
+
+.lp-demo-clear {
+  border-color: rgba(10, 132, 255, 0.65);
+}
+
+/* page-level demo flashes (the web stand-ins for the overlay window) */
+.lp-demo-band {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: 100vh;
+  z-index: 55;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lp-demo-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 54;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- sections ---------- */
+.lp-block {
+  padding: 56px 0 8px;
+}
+
+.lp-h2 {
+  font-size: 1.9rem;
+  margin: 0 0 12px;
+  line-height: 1.35;
+}
+
+.lp-sec-lead {
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0 0 32px;
+  max-width: 640px;
+}
+
+.lp-cards {
+  display: grid;
+  gap: 16px;
+}
+
+.lp-cards-two,
+.lp-cards-four {
+  grid-template-columns: 1fr 1fr;
+}
+
+.lp-card {
+  background: rgba(18, 18, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 24px;
+  backdrop-filter: blur(16px);
+  color: inherit;
+}
+
+button.lp-card {
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  width: 100%;
+  display: block;
+}
+
+button.lp-card:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.lp-card-h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.lp-card-title {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.lp-card-body {
+  display: block;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.97rem;
+}
+
+/* The colour cards carry a static sample toast built from the real toast
+   parts (.notification.preview), so what you see is the real recipe. */
+.lp-sample {
+  display: block;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+
+.lp-sample .message-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.lp-sample .preview-text {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.lp-try-chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.lp-chip {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f7;
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 0.88rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.lp-chip:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* steps */
+.lp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.lp-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #0a84ff;
+  color: #fff;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+/* compare table */
+.lp-compare {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(18, 18, 24, 0.55);
+  border-radius: 18px;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  font-size: 0.97rem;
+}
+
+.lp-compare th,
+.lp-compare td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  vertical-align: top;
+}
+
+.lp-compare th {
+  font-size: 1.05rem;
+}
+
+.lp-compare tr:last-child th,
+.lp-compare tr:last-child td {
+  border-bottom: none;
+}
+
+.lp-compare td {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.lp-compare .lp-yes {
+  color: #f5f5f7;
+}
+
+.lp-compare-corner {
+  width: 28%;
+}
+
+.lp-cta-after-table {
+  margin-top: 24px;
+  margin-bottom: 0;
+}
+
+/* faq */
+.lp-faq {
+  background: rgba(18, 18, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  backdrop-filter: blur(16px);
+}
+
+.lp-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.lp-faq p {
+  color: rgba(255, 255, 255, 0.72);
+  margin: 8px 0 2px;
+}
+
+/* closing + footer */
+.lp-closing {
+  text-align: center;
+  padding: 72px 0 56px;
+}
+
+.lp-closing-title {
+  font-size: 2.1rem;
+}
+
+.lp-closing-lead {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.lp-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 20px 0 28px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.88rem;
+}
+
+.lp-foot-inner {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lp-footer a {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+}
+
+.lp-footer .lp-text-link {
+  font-size: 0.88rem;
 }
 
 /* Lives inside the dark settings panel, so it keeps the panel's tones. */
@@ -736,13 +1231,53 @@ body.views .settings-nav {
   opacity: 0.85;
 }
 
-.top-settings-button:focus-visible,
-.top-demo-button:focus-visible {
-  outline: 2px solid #111;
+.lp-btn:focus-visible,
+.lp-chip:focus-visible,
+.lp-card:focus-visible,
+.lp-text-link:focus-visible,
+.lp-nav a:focus-visible,
+.lp-faq summary:focus-visible {
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
 .back-button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
+  .lp-hero {
+    grid-template-columns: 1fr;
+    padding-top: 44px;
+    gap: 32px;
+  }
+
+  .lp-h1 {
+    font-size: 2.15rem;
+  }
+
+  .lp-nav {
+    display: none;
+  }
+
+  .lp-cards-two,
+  .lp-cards-four,
+  .lp-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-scene-window {
+    max-width: 100%;
+  }
+
+  .lp-compare th,
+  .lp-compare td {
+    padding: 10px 12px;
+    font-size: 0.9rem;
+  }
+
+  .lp-compare th {
+    word-break: keep-all;
+  }
 }

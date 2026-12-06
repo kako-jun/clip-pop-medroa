@@ -4,10 +4,91 @@ settings: 設定
 quit: 終了
 languageLabel: 言語
 languageAuto: 自動（システム）
-webLead: テキストをコピーしたり消したりすると、画面の隅に色つきのトーストが出ます（コピーは赤、クリアは青）。下のボタンで試して、設定で好みに合わせられます。
 tryCopy: コピーを試す
 tryClear: クリアを試す
 backToTop: トップへ戻る
+navColours: 色分け
+navFeatures: 特徴
+navHow: 使い方
+navEditions: Web版とデスクトップ版
+navFaq: FAQ
+download: ダウンロード
+downloadDesktop: デスクトップ版をダウンロード
+heroEyebrow: クリップボード常駐アプリ
+heroTitlePre: コピーは
+heroTitleCopy: 赤
+heroTitleMid: 、
+heroTitleClearPre: クリアは
+heroTitleClear: 青
+heroTitlePost: 。
+heroSub: Clip Pop Medroa は、クリップボードの変化を画面の隅のトーストで知らせる常駐アプリです。コピーすれば赤、消せば青——「いま何が起きたか」が色で分かります。
+tryWeb: Webで試す
+proofFree: 無料・オープンソース
+proofOs: Windows / macOS / Linux
+proofLocal: ローカル完結（外部送信なし）
+openSettingsWeb: ⚙ Web版の設定を開く →
+sceneLabel: デスクトップ上での見え方のデモ
+sceneLine1: 会議のメモ — 来週の予定
+sceneLine2: を共有する
+sceneMuted: （他のアプリで作業中…）
+sceneCaption: あなたの画面の隅に、こう出ます。
+coloursTitle: ひと目で分かる、2つの色
+coloursLead: 通知の主役は右下のトーストそのもの。面の色がそのまま意味になります。カードを押すと、実際のトーストがこのページの右下にも出ます。
+copyCardEq: = クリップボードに入った
+copyCardBody: テキストやURLをコピーした瞬間に赤いトースト。コピーした文字列の先頭プレビューも出せます（既定はオフ）。
+clearCardEq: = クリップボードが空になった
+clearCardBody: 消えたときは青いトースト。「さっきコピーしたつもりが、もう空だった」という取り違えに気づけます。
+sampleClearPreview: クリップボードは空です
+featuresTitle: 見逃さないための、3段階
+featuresLead: トーストだけでは気づきにくい場面のために、画面端の帯と全画面のフラッシュも用意しました。色はトーストと同じ。どれを使うかは設定で選べます。
+feature1Title: 気づかせ方を選べる
+feature1Body: 隅のトースト、画面の右辺に一瞬出る帯、画面全体のフラッシュ。作業の邪魔にならない強さを選べます。
+chipToast: トーストを試す
+chipBand: 帯を試す
+chipFlash: 全画面を試す
+feature2Title: テーマは3種類
+feature2Body: ダーク／ライトのガラス面に加えて、好きな画像（アニメーションWebPも可）をトーストの面にするカスタムテーマも使えます。
+feature3Title: プライバシーへの配慮
+feature3Body: コピーした文字列のプレビュー表示は既定オフ。パスワードのような文字列が画面に出ることはありません。監視はすべてローカルで完結します。
+feature4Title: 軽くて、設定は即反映
+feature4Body: Tauri製の小さな常駐アプリ。設定は config.yaml に保存され、変えた瞬間に反映されます（再起動不要）。
+howTitle: 使い方は、3ステップ
+howLead: アカウント登録も初期設定もいりません。
+step1Title: ダウンロードして起動
+step1Body: お使いのOS向けのビルドを入手して起動するだけ。常駐が始まります。
+step2Title: いつも通りコピーする
+step2Body: どのアプリでコピーしても大丈夫。クリップボードの変化を監視しています。
+step3Title: 隅にトーストが出る
+step3Body: コピーなら赤、クリアなら青。他のアプリの上に重なって出るので、見逃しません。
+editionsTitle: Web版とデスクトップ版
+editionsLead: このページ（Web版）は「試す場所」です。実際のクリップボード監視は、ブラウザの制約でWeb版にはできません。本領はデスクトップ版にあります。
+editionsWeb: Web版（このページ）
+editionsDesktop: デスクトップ版
+rowToastLabel: トーストの色分け
+rowToastWeb: デモで試せる
+rowToastDesktop: 実際の操作で出る
+rowWatchLabel: クリップボードの監視
+rowWatchWeb: できない（ブラウザの制約）
+rowWatchDesktop: 常駐して監視する
+rowSettingsLabel: 設定
+rowSettingsWeb: 見た目の確認のみ（保存されない）
+rowSettingsDesktop: config.yaml に保存・即反映
+rowEnvLabel: 対応環境
+rowEnvWeb: ブラウザがあればどこでも
+rowEnvDesktop: Windows / macOS / Linux
+faqTitle: FAQ
+faq1Q: 無料ですか？
+faq1A: はい。無料のオープンソースソフトウェアです。ソースコードは GitHub で公開しています。
+faq2Q: Web版ではクリップボードを監視できないのですか？
+faq2A: できません。ブラウザには他のアプリのクリップボード変化を監視する仕組みがないため、Web版はトーストの見た目と色分けを試すためのデモです。監視にはデスクトップ版を使ってください。
+faq3Q: コピーした内容が外部に送られることはありますか？
+faq3A: ありません。監視も表示もすべてお使いのマシンの中で完結します。ネットワーク送信は行いません。
+faq4Q: 通知が強すぎる／弱すぎるときは？
+faq4A: 気づかせ方はトースト・帯・全画面フラッシュの3段階から選べ、表示時間や出す隅も変えられます。光過敏への配慮として、連続点滅や強い白フラッシュは使わない設計です。
+faq5Q: 設定はどこに保存されますか？
+faq5A: "OSの標準の設定フォルダにある config.yaml です（Linux: ~/.config、macOS: ~/Library/Application Support、Windows: %APPDATA%）。手で編集することもできます。"
+closingLead: それだけで、クリップボードの「いま」が分かるようになります。
+footerSettings: ⚙ 設定を開く
 themeLabel: テーマ
 themeDark: ダーク
 themeLight: ライト

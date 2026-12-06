@@ -35,28 +35,412 @@
       </div>
     </div>
 
-    <!-- Public web page only: the top (normal) view. hydrateWeb() shows it and
-         switches between it and the settings view; the Tauri window never
-         displays it (styles.css shows it only when main.js has marked <body>
-         with .views, which happens on the web page only). -->
+    <!-- Public web page only: the wallpaper layer behind both web views (the
+         landing page's canvas, DESIGN.md §8). Shown only when main.js has
+         marked <body> with .views, which happens on the web page only. -->
+    <div class="lp-wallpaper" aria-hidden="true"></div>
+
+    <!-- Public web page only: the top view, a landing page for the app
+         (Issue #32). hydrateWeb() shows it and switches between it and the
+         settings view; the Tauri window never displays it (styles.css shows
+         it only when main.js has marked <body> with .views, which happens on
+         the web page only). -->
     <main id="top-view">
-      <h1 class="top-title">Clip Pop Medroa</h1>
-      <p class="top-lead" data-locale-key="webLead">
-        Copy or clear text and a coloured toast pops up in the corner of the screen — red for copy,
-        blue for clear. Try the demo buttons below, then open Settings to tune it.
-      </p>
-      <button id="to-settings" class="top-settings-button" type="button">
-        <span class="icon" data-icon="settings" aria-hidden="true"></span>
-        <span data-locale-key="settings">Settings</span>
-      </button>
-      <div class="top-demo">
-        <button id="try-copy" class="top-demo-button" type="button" data-locale-key="tryCopy">
-          Try a copy
-        </button>
-        <button id="try-clear" class="top-demo-button" type="button" data-locale-key="tryClear">
-          Try a clear
-        </button>
+      <header class="lp-header">
+        <div class="lp-wrap lp-header-inner">
+          <span class="lp-brand">
+            <span class="icon lp-brand-mark" data-icon="copy" aria-hidden="true"></span>
+            Clip Pop Medroa
+          </span>
+          <nav class="lp-nav">
+            <a href="#colours" data-locale-key="navColours">Colours</a>
+            <a href="#features" data-locale-key="navFeatures">Features</a>
+            <a href="#how" data-locale-key="navHow">How it works</a>
+            <a href="#editions" data-locale-key="navEditions">Web vs desktop</a>
+            <a href="#faq" data-locale-key="navFaq">FAQ</a>
+          </nav>
+          <a
+            class="lp-btn lp-btn-primary lp-btn-small"
+            href="https://github.com/kako-jun/clip-pop-medroa/releases"
+            data-locale-key="download"
+          >
+            Download
+          </a>
+        </div>
+      </header>
+
+      <div class="lp-wrap">
+        <!-- ===== Hero ===== -->
+        <div class="lp-hero">
+          <div>
+            <p class="lp-eyebrow" data-locale-key="heroEyebrow">
+              A clipboard companion, resident on your desktop
+            </p>
+            <h1 class="lp-h1">
+              <span data-locale-key="heroTitlePre">Copy is</span>
+              <span class="lp-c-copy" data-locale-key="heroTitleCopy">red</span
+              ><span data-locale-key="heroTitleMid">,</span><br />
+              <span data-locale-key="heroTitleClearPre">clear is</span>
+              <span class="lp-c-clear" data-locale-key="heroTitleClear">blue</span
+              ><span data-locale-key="heroTitlePost">.</span>
+            </h1>
+            <p class="lp-sub" data-locale-key="heroSub">
+              Clip Pop Medroa is a resident app that announces clipboard changes with a toast in the
+              corner of your screen. Copy something and it turns red; clear it and it turns blue —
+              the colour tells you what just happened.
+            </p>
+            <div class="lp-cta-row">
+              <a
+                class="lp-btn lp-btn-primary"
+                href="https://github.com/kako-jun/clip-pop-medroa/releases"
+                data-locale-key="downloadDesktop"
+              >
+                Download the desktop edition
+              </a>
+              <a class="lp-btn" href="#demo" data-locale-key="tryWeb">Try it on the web</a>
+            </div>
+            <ul class="lp-proof">
+              <li data-locale-key="proofFree">Free &amp; open source</li>
+              <li data-locale-key="proofOs">Windows / macOS / Linux</li>
+              <li data-locale-key="proofLocal">Runs locally (nothing is sent anywhere)</li>
+            </ul>
+            <p class="lp-settings-line">
+              <button
+                id="to-settings"
+                class="lp-text-link"
+                type="button"
+                data-open-settings
+                data-locale-key="openSettingsWeb"
+              >
+                ⚙ Open the web settings →
+              </button>
+            </p>
+          </div>
+
+          <div id="demo">
+            <div class="lp-scene" data-locale-aria-label-key="sceneLabel">
+              <div class="lp-scene-window">
+                <div class="lp-win-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+                <p data-locale-key="sceneLine1">Meeting notes — next week's schedule</p>
+                <p>
+                  <span class="lp-hl">https://example.com/meeting-notes</span>
+                  <span data-locale-key="sceneLine2">to share</span>
+                </p>
+                <p class="lp-scene-muted" data-locale-key="sceneMuted">(working in another app…)</p>
+              </div>
+              <div class="lp-scene-band" id="scene-band"></div>
+              <p class="lp-scene-caption" data-locale-key="sceneCaption">
+                This is how it appears, in the corner of your screen.
+              </p>
+            </div>
+            <div class="lp-demo-row">
+              <button
+                id="try-copy"
+                class="lp-btn lp-demo-btn lp-demo-copy"
+                type="button"
+                data-demo="copy"
+              >
+                <span class="icon" data-icon="copy" aria-hidden="true"></span>
+                <span data-locale-key="tryCopy">Try a copy</span>
+              </button>
+              <button
+                id="try-clear"
+                class="lp-btn lp-demo-btn lp-demo-clear"
+                type="button"
+                data-demo="clear"
+              >
+                <span class="icon" data-icon="clear" aria-hidden="true"></span>
+                <span data-locale-key="tryClear">Try a clear</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== Colour coding ===== -->
+        <section class="lp-block" id="colours">
+          <h2 class="lp-h2" data-locale-key="coloursTitle">Two colours, clear at a glance</h2>
+          <p class="lp-sec-lead" data-locale-key="coloursLead">
+            The star is the toast itself, down in the bottom-right — its surface colour is the
+            meaning. Press a card and the real toast appears at the bottom-right of this page too.
+          </p>
+          <div class="lp-cards lp-cards-two">
+            <button class="lp-card" type="button" data-demo="copy">
+              <span class="notification preview dark copy lp-sample">
+                <span class="notification-surface">
+                  <span class="notification-content">
+                    <span class="icon" data-icon="copy" aria-hidden="true"></span>
+                    <span class="message-block">
+                      <span class="message" data-locale-key="copied">Copied!</span>
+                      <span class="preview-text">https://example.com/meeting-n…</span>
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <span class="lp-card-title">
+                <span class="lp-c-copy" data-locale-key="heroTitleCopy">red</span>
+                <span data-locale-key="copyCardEq">= something entered the clipboard</span>
+              </span>
+              <span class="lp-card-body" data-locale-key="copyCardBody">
+                The moment you copy text or a URL, a red toast pops up. It can also show the first
+                part of what you copied (off by default).
+              </span>
+            </button>
+            <button class="lp-card" type="button" data-demo="clear">
+              <span class="notification preview dark clear lp-sample">
+                <span class="notification-surface">
+                  <span class="notification-content">
+                    <span class="icon" data-icon="clear" aria-hidden="true"></span>
+                    <span class="message-block">
+                      <span class="message" data-locale-key="cleared">Cleared</span>
+                      <span class="preview-text" data-locale-key="sampleClearPreview">
+                        The clipboard is empty
+                      </span>
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <span class="lp-card-title">
+                <span class="lp-c-clear" data-locale-key="heroTitleClear">blue</span>
+                <span data-locale-key="clearCardEq">= the clipboard became empty</span>
+              </span>
+              <span class="lp-card-body" data-locale-key="clearCardBody">
+                When the clipboard is emptied, the toast is blue — so you catch the "I thought I
+                copied it, but it was already gone" mix-up.
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== Features ===== -->
+        <section class="lp-block" id="features">
+          <h2 class="lp-h2" data-locale-key="featuresTitle">Three levels, so you never miss it</h2>
+          <p class="lp-sec-lead" data-locale-key="featuresLead">
+            For the moments a toast alone is easy to miss, there is also a band along the edge of
+            the screen and a full-screen flash, in the same colours. Which ones to use is up to you,
+            in Settings.
+          </p>
+          <div class="lp-cards lp-cards-four">
+            <div class="lp-card">
+              <h3 class="lp-card-h3" data-locale-key="feature1Title">
+                Pick how it gets your attention
+              </h3>
+              <p class="lp-card-body" data-locale-key="feature1Body">
+                A toast in the corner, a band that flashes along the right edge of the screen, or a
+                flash of the whole screen. Choose a strength that does not interrupt your work.
+              </p>
+              <div class="lp-try-chips">
+                <button class="lp-chip" type="button" data-demo="copy" data-locale-key="chipToast">
+                  Try the toast
+                </button>
+                <button class="lp-chip" type="button" data-demo="band" data-locale-key="chipBand">
+                  Try the band
+                </button>
+                <button class="lp-chip" type="button" data-demo="flash" data-locale-key="chipFlash">
+                  Try full-screen
+                </button>
+              </div>
+            </div>
+            <div class="lp-card">
+              <h3 class="lp-card-h3" data-locale-key="feature2Title">Three themes</h3>
+              <p class="lp-card-body" data-locale-key="feature2Body">
+                Dark and light glass, plus a custom theme that makes an image you like — animated
+                WebP included — the surface of the toast.
+              </p>
+            </div>
+            <div class="lp-card">
+              <h3 class="lp-card-h3" data-locale-key="feature3Title">Privacy, considered</h3>
+              <p class="lp-card-body" data-locale-key="feature3Body">
+                Showing the copied text is off by default, so passwords and the like never appear on
+                screen. The watching is done entirely on your machine.
+              </p>
+            </div>
+            <div class="lp-card">
+              <h3 class="lp-card-h3" data-locale-key="feature4Title">
+                Light, and settings apply instantly
+              </h3>
+              <p class="lp-card-body" data-locale-key="feature4Body">
+                A small resident app built with Tauri. Settings are saved to config.yaml and take
+                effect the moment you change them — no restart needed.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== How it works ===== -->
+        <section class="lp-block" id="how">
+          <h2 class="lp-h2" data-locale-key="howTitle">Three steps to start</h2>
+          <p class="lp-sec-lead" data-locale-key="howLead">No account, no initial setup.</p>
+          <div class="lp-steps">
+            <div class="lp-card">
+              <span class="lp-step-num">1</span>
+              <h3 class="lp-card-h3" data-locale-key="step1Title">Download and launch</h3>
+              <p class="lp-card-body" data-locale-key="step1Body">
+                Get the build for your OS and launch it. That is all — it is now resident.
+              </p>
+            </div>
+            <div class="lp-card">
+              <span class="lp-step-num">2</span>
+              <h3 class="lp-card-h3" data-locale-key="step2Title">Copy as usual</h3>
+              <p class="lp-card-body" data-locale-key="step2Body">
+                Copy in any app you like. Medroa is watching the clipboard for changes.
+              </p>
+            </div>
+            <div class="lp-card">
+              <span class="lp-step-num">3</span>
+              <h3 class="lp-card-h3" data-locale-key="step3Title">A toast pops in the corner</h3>
+              <p class="lp-card-body" data-locale-key="step3Body">
+                Red for copy, blue for clear. It appears over your other apps, so you will not miss
+                it.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Web vs desktop ===== -->
+        <section class="lp-block" id="editions">
+          <h2 class="lp-h2" data-locale-key="editionsTitle">Web edition and desktop edition</h2>
+          <p class="lp-sec-lead" data-locale-key="editionsLead">
+            This page (the web edition) is a place to try things out. Watching the real clipboard is
+            something browsers cannot do, so it is not part of the web edition — that is the desktop
+            edition's job.
+          </p>
+          <table class="lp-compare">
+            <tr>
+              <th class="lp-compare-corner"></th>
+              <th data-locale-key="editionsWeb">Web edition (this page)</th>
+              <th data-locale-key="editionsDesktop">Desktop edition</th>
+            </tr>
+            <tr>
+              <th data-locale-key="rowToastLabel">Colour-coded toasts</th>
+              <td class="lp-yes" data-locale-key="rowToastWeb">Try them in the demo</td>
+              <td class="lp-yes" data-locale-key="rowToastDesktop">Appear on the real thing</td>
+            </tr>
+            <tr>
+              <th data-locale-key="rowWatchLabel">Clipboard watching</th>
+              <td data-locale-key="rowWatchWeb">Not possible (browser limits)</td>
+              <td class="lp-yes" data-locale-key="rowWatchDesktop">Watches while resident</td>
+            </tr>
+            <tr>
+              <th data-locale-key="rowSettingsLabel">Settings</th>
+              <td data-locale-key="rowSettingsWeb">Look and feel only (nothing is saved)</td>
+              <td class="lp-yes" data-locale-key="rowSettingsDesktop">
+                Saved to config.yaml, applied instantly
+              </td>
+            </tr>
+            <tr>
+              <th data-locale-key="rowEnvLabel">Runs on</th>
+              <td class="lp-yes" data-locale-key="rowEnvWeb">Anywhere with a browser</td>
+              <td class="lp-yes" data-locale-key="rowEnvDesktop">Windows / macOS / Linux</td>
+            </tr>
+          </table>
+          <div class="lp-cta-row lp-cta-after-table">
+            <a
+              class="lp-btn lp-btn-primary"
+              href="https://github.com/kako-jun/clip-pop-medroa/releases"
+              data-locale-key="downloadDesktop"
+            >
+              Download the desktop edition
+            </a>
+            <button
+              class="lp-text-link"
+              type="button"
+              data-open-settings
+              data-locale-key="openSettingsWeb"
+            >
+              ⚙ Open the web settings →
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== FAQ ===== -->
+        <section class="lp-block" id="faq">
+          <h2 class="lp-h2" data-locale-key="faqTitle">FAQ</h2>
+          <details class="lp-faq">
+            <summary data-locale-key="faq1Q">Is it free?</summary>
+            <p data-locale-key="faq1A">
+              Yes. It is free, open-source software, and the source code is published on GitHub.
+            </p>
+          </details>
+          <details class="lp-faq">
+            <summary data-locale-key="faq2Q">
+              Can the web edition really not watch the clipboard?
+            </summary>
+            <p data-locale-key="faq2A">
+              It cannot. Browsers have no way to watch other apps' clipboard changes, so the web
+              edition is a demo for the toast's look and colour coding. For watching, use the
+              desktop edition.
+            </p>
+          </details>
+          <details class="lp-faq">
+            <summary data-locale-key="faq3Q">Is what I copy ever sent anywhere?</summary>
+            <p data-locale-key="faq3A">
+              Never. Watching and display all happen on your machine; nothing is sent over the
+              network.
+            </p>
+          </details>
+          <details class="lp-faq">
+            <summary data-locale-key="faq4Q">
+              What if the notifications are too strong, or too weak?
+            </summary>
+            <p data-locale-key="faq4A">
+              Choose among the toast, the band and the full-screen flash, and adjust the display
+              time and the corner it appears in. For photosensitivity, the design never uses
+              repeated blinking or a strong white flash.
+            </p>
+          </details>
+          <details class="lp-faq">
+            <summary data-locale-key="faq5Q">Where are the settings saved?</summary>
+            <p data-locale-key="faq5A">
+              In config.yaml, in the standard config folder for your OS (Linux: ~/.config, macOS:
+              ~/Library/Application Support, Windows: %APPDATA%). You can edit it by hand, too.
+            </p>
+          </details>
+        </section>
+
+        <!-- ===== Closing CTA ===== -->
+        <div class="lp-closing">
+          <h2 class="lp-h2 lp-closing-title">
+            <span data-locale-key="heroTitlePre">Copy is</span>
+            <span class="lp-c-copy" data-locale-key="heroTitleCopy">red</span
+            ><span data-locale-key="heroTitleMid">,</span>
+            <span data-locale-key="heroTitleClearPre">clear is</span>
+            <span class="lp-c-clear" data-locale-key="heroTitleClear">blue</span
+            ><span data-locale-key="heroTitlePost">.</span>
+          </h2>
+          <p class="lp-sec-lead lp-closing-lead" data-locale-key="closingLead">
+            That alone is enough to always know the clipboard's "now".
+          </p>
+          <a
+            class="lp-btn lp-btn-primary"
+            href="https://github.com/kako-jun/clip-pop-medroa/releases"
+            data-locale-key="downloadDesktop"
+          >
+            Download the desktop edition
+          </a>
+        </div>
       </div>
+
+      <footer class="lp-footer">
+        <div class="lp-wrap lp-foot-inner">
+          <span>Clip Pop Medroa</span>
+          <a href="https://github.com/kako-jun/clip-pop-medroa">GitHub</a>
+          <button
+            class="lp-text-link"
+            type="button"
+            data-open-settings
+            data-locale-key="footerSettings"
+          >
+            ⚙ Open settings
+          </button>
+        </div>
+      </footer>
+
+      <!-- Demo layers for the band / full-screen flashes. The real flashes
+           live in a separate overlay window driven by Rust; the web page has
+           no such window, so the demo replays the same recipe on these
+           page-level layers (main.js: runWebDemo). -->
+      <div id="demo-band" class="lp-demo-band" aria-hidden="true"></div>
+      <div id="demo-screen" class="lp-demo-screen" aria-hidden="true"></div>
     </main>
 
     <section id="settings-panel" class="settings hidden">

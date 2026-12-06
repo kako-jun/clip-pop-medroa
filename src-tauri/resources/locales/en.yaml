@@ -4,10 +4,91 @@ settings: Settings
 quit: Quit
 languageLabel: Language
 languageAuto: Auto (system)
-webLead: "Copy or clear text and a coloured toast pops up in the corner of the screen — red for copy, blue for clear. Try the demo buttons below, then open Settings to tune it."
 tryCopy: Try a copy
 tryClear: Try a clear
 backToTop: Back to top
+navColours: Colours
+navFeatures: Features
+navHow: How it works
+navEditions: Web vs desktop
+navFaq: FAQ
+download: Download
+downloadDesktop: Download the desktop edition
+heroEyebrow: A clipboard companion, resident on your desktop
+heroTitlePre: Copy is
+heroTitleCopy: red
+heroTitleMid: ","
+heroTitleClearPre: clear is
+heroTitleClear: blue
+heroTitlePost: .
+heroSub: "Clip Pop Medroa is a resident app that announces clipboard changes with a toast in the corner of your screen. Copy something and it turns red; clear it and it turns blue — the colour tells you what just happened."
+tryWeb: Try it on the web
+proofFree: Free & open source
+proofOs: Windows / macOS / Linux
+proofLocal: Runs locally (nothing is sent anywhere)
+openSettingsWeb: ⚙ Open the web settings →
+sceneLabel: A demo of how it looks on your desktop
+sceneLine1: Meeting notes — next week's schedule
+sceneLine2: to share
+sceneMuted: (working in another app…)
+sceneCaption: This is how it appears, in the corner of your screen.
+coloursTitle: Two colours, clear at a glance
+coloursLead: The star is the toast itself, down in the bottom-right — its surface colour is the meaning. Press a card and the real toast appears at the bottom-right of this page too.
+copyCardEq: = something entered the clipboard
+copyCardBody: The moment you copy text or a URL, a red toast pops up. It can also show the first part of what you copied (off by default).
+clearCardEq: = the clipboard became empty
+clearCardBody: 'When the clipboard is emptied, the toast is blue — so you catch the "I thought I copied it, but it was already gone" mix-up.'
+sampleClearPreview: The clipboard is empty
+featuresTitle: Three levels, so you never miss it
+featuresLead: For the moments a toast alone is easy to miss, there is also a band along the edge of the screen and a full-screen flash, in the same colours. Which ones to use is up to you, in Settings.
+feature1Title: Pick how it gets your attention
+feature1Body: A toast in the corner, a band that flashes along the right edge of the screen, or a flash of the whole screen. Choose a strength that does not interrupt your work.
+chipToast: Try the toast
+chipBand: Try the band
+chipFlash: Try full-screen
+feature2Title: Three themes
+feature2Body: Dark and light glass, plus a custom theme that makes an image you like — animated WebP included — the surface of the toast.
+feature3Title: Privacy, considered
+feature3Body: Showing the copied text is off by default, so passwords and the like never appear on screen. The watching is done entirely on your machine.
+feature4Title: Light, and settings apply instantly
+feature4Body: A small resident app built with Tauri. Settings are saved to config.yaml and take effect the moment you change them — no restart needed.
+howTitle: Three steps to start
+howLead: No account, no initial setup.
+step1Title: Download and launch
+step1Body: Get the build for your OS and launch it. That is all — it is now resident.
+step2Title: Copy as usual
+step2Body: Copy in any app you like. Medroa is watching the clipboard for changes.
+step3Title: A toast pops in the corner
+step3Body: Red for copy, blue for clear. It appears over your other apps, so you will not miss it.
+editionsTitle: Web edition and desktop edition
+editionsLead: This page (the web edition) is a place to try things out. Watching the real clipboard is something browsers cannot do, so it is not part of the web edition — that is the desktop edition's job.
+editionsWeb: Web edition (this page)
+editionsDesktop: Desktop edition
+rowToastLabel: Colour-coded toasts
+rowToastWeb: Try them in the demo
+rowToastDesktop: Appear on the real thing
+rowWatchLabel: Clipboard watching
+rowWatchWeb: Not possible (browser limits)
+rowWatchDesktop: Watches while resident
+rowSettingsLabel: Settings
+rowSettingsWeb: Look and feel only (nothing is saved)
+rowSettingsDesktop: Saved to config.yaml, applied instantly
+rowEnvLabel: Runs on
+rowEnvWeb: Anywhere with a browser
+rowEnvDesktop: Windows / macOS / Linux
+faqTitle: FAQ
+faq1Q: Is it free?
+faq1A: Yes. It is free, open-source software, and the source code is published on GitHub.
+faq2Q: Can the web edition really not watch the clipboard?
+faq2A: It cannot. Browsers have no way to watch other apps' clipboard changes, so the web edition is a demo for the toast's look and colour coding. For watching, use the desktop edition.
+faq3Q: Is what I copy ever sent anywhere?
+faq3A: Never. Watching and display all happen on your machine; nothing is sent over the network.
+faq4Q: What if the notifications are too strong, or too weak?
+faq4A: Choose among the toast, the band and the full-screen flash, and adjust the display time and the corner it appears in. For photosensitivity, the design never uses repeated blinking or a strong white flash.
+faq5Q: Where are the settings saved?
+faq5A: "In config.yaml, in the standard config folder for your OS (Linux: ~/.config, macOS: ~/Library/Application Support, Windows: %APPDATA%). You can edit it by hand, too."
+closingLead: That alone is enough to always know the clipboard's "now".
+footerSettings: ⚙ Open settings
 themeLabel: Theme
 themeDark: Dark
 themeLight: Light

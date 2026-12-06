@@ -1,11 +1,14 @@
 // Web views (top ⇄ settings): the entries must be visible from both sides
 // and the switch must round-trip, mirroring the #settings hash so browser
 // Back retraces it. The Tauri window never shows either entry element.
+// Issue #32: the top view is a landing page — these tests also pin its
+// composition (hero/demo/sections/CTA) and the demo's behaviour.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   StubElement,
   css,
+  extractConst,
   extractFunction,
   html,
   mainJs,
@@ -65,70 +68,179 @@ test("showTopView: パネルを隠し view-settings を外し、ハッシュを�
   assert.deepEqual(w.pushes, ["/"], "ハッシュ無しの URL に戻す");
 });
 
-test("initWebViews: 入口ボタンとデモと hashchange が結線され、初期表示はハッシュで決まる", () => {
-  const buttons = {
-    toSettingsBtn: new StubElement("button", { id: "to-settings" }),
+// ---------- initWebViews の結線 ----------
+
+function initWorld({ hash = "" } = {}) {
+  const calls = [];
+  const timers = [];
+  const body = new StubElement("body", {});
+  const toSettingsBtn = new StubElement("button", { id: "to-settings", "data-open-settings": "" });
+  const editionsSettings = new StubElement("button", { "data-open-settings": "" });
+  const footerSettings = new StubElement("button", { "data-open-settings": "" });
+  const demoCopy = new StubElement("button", { id: "try-copy", "data-demo": "copy" });
+  const demoBand = new StubElement("button", { "data-demo": "band" });
+  let hashHandler = null;
+  const document = {
+    body,
+    querySelectorAll: (selector) => {
+      if (selector === "[data-open-settings]") return [toSettingsBtn, editionsSettings, footerSettings];
+      if (selector === "[data-demo]") return [demoCopy, demoBand];
+      return [];
+    },
+  };
+  const initWebViews = evalMainFn("initWebViews", {
+    toSettingsBtn,
     backToTopBtn: new StubElement("button", { id: "back-to-top" }),
     openSettingsBtn: new StubElement("button", { id: "open-settings" }),
-    tryCopyBtn: new StubElement("button", { id: "try-copy" }),
-    tryClearBtn: new StubElement("button", { id: "try-clear" }),
-  };
-  const calls = [];
-  const body = new StubElement("body", {});
-  let hashHandler = null;
-  const initWebViews = evalMainFn("initWebViews", {
-    ...buttons,
-    document: { body },
+    document,
     showSettingsView: (push = true) => calls.push(["toSettings", push]),
     showTopView: (push = true) => calls.push(["toTop", push]),
-    showNotification: (kind, text) => calls.push(["notify", kind, text]),
+    runWebDemo: (kind) => calls.push(["demo", kind]),
     window: { addEventListener: (type, fn) => (hashHandler = { type, fn }) },
-    location: { hash: "" },
+    location: { hash },
+    setTimeout: (fn, ms) => timers.push([fn, ms]),
   });
-  initWebViews();
-  assert.ok(body.classList.contains("views"), "CSS の表示条件になる views を body に付ける");
-  assert.deepEqual(calls, [["toTop", false]], "ハッシュ無しはトップビューが初期表示");
+  return {
+    calls,
+    timers,
+    body,
+    toSettingsBtn,
+    editionsSettings,
+    footerSettings,
+    demoCopy,
+    demoBand,
+    initWebViews,
+    hashHandler: () => hashHandler,
+  };
+}
 
-  calls.length = 0;
-  buttons.toSettingsBtn.click();
-  buttons.openSettingsBtn.click();
-  assert.deepEqual(calls, [
-    ["toSettings", true],
-    ["toSettings", true],
-  ]);
+test("initWebViews: 入口ボタンとデモと hashchange が結線され、初期表示はハッシュで決まる", () => {
+  const w = initWorld();
+  w.initWebViews();
+  assert.ok(w.body.classList.contains("views"), "CSS の表示条件になる views を body に付ける");
+  assert.deepEqual(w.calls, [["toTop", false]], "ハッシュ無しはトップビューが初期表示");
 
-  calls.length = 0;
-  buttons.backToTopBtn.click();
-  assert.deepEqual(calls, [["toTop", true]]);
-
-  calls.length = 0;
-  buttons.tryCopyBtn.click();
-  buttons.tryClearBtn.click();
-  assert.deepEqual(calls, [
-    ["notify", "copy", ""],
-    ["notify", "clear", ""],
-  ]);
-
-  assert.equal(hashHandler?.type, "hashchange");
+  w.calls.length = 0;
+  w.toSettingsBtn.click();
+  assert.deepEqual(w.calls, [["toSettings", true]]);
 });
 
-test("initWebViews: #settings 付きで開いたら設定ビューが初期表示", () => {
+test("initWebViews: ランディング内の設定入口 (data-open-settings) はすべて設定ビューへつながる", () => {
+  const w = initWorld();
+  w.initWebViews();
+  w.calls.length = 0;
+  w.editionsSettings.click();
+  w.footerSettings.click();
+  assert.deepEqual(w.calls, [
+    ["toSettings", true],
+    ["toSettings", true],
+  ]);
+});
+
+test("initWebViews: デモのトリガ (data-demo) は runWebDemo に kind を渡す", () => {
+  const w = initWorld();
+  w.initWebViews();
+  w.calls.length = 0;
+  w.demoCopy.click();
+  w.demoBand.click();
+  assert.deepEqual(w.calls, [
+    ["demo", "copy"],
+    ["demo", "band"],
+  ]);
+  assert.equal(w.hashHandler()?.type, "hashchange");
+});
+
+test("initWebViews: トップが初期表示なら読み込み後にコピーのデモを1回自動で出す", () => {
+  const w = initWorld();
+  w.initWebViews();
+  assert.equal(w.timers.length, 1, "自動デモのタイマが1つだけ張られる");
+  assert.equal(w.timers[0][1], 900);
+  w.calls.length = 0;
+  w.timers[0][0]();
+  assert.deepEqual(w.calls, [["demo", "copy"]]);
+});
+
+test("initWebViews: #settings 付きで開いたら設定ビューが初期表示で、自動デモは出さない", () => {
+  const w = initWorld({ hash: "#settings" });
+  w.initWebViews();
+  assert.deepEqual(w.calls, [["toSettings", false]]);
+  assert.equal(w.timers.length, 0, "設定ビューでは自動デモを張らない");
+});
+
+// ---------- runWebDemo の振る舞い ----------
+
+function flashLayer() {
+  return {
+    style: {},
+    animations: [],
+    animate(frames, options) {
+      this.animations.push([frames, options]);
+    },
+  };
+}
+
+function demoWorld() {
   const calls = [];
-  const initWebViews = evalMainFn("initWebViews", {
-    toSettingsBtn: new StubElement("button", {}),
-    backToTopBtn: new StubElement("button", {}),
-    openSettingsBtn: new StubElement("button", {}),
-    tryCopyBtn: new StubElement("button", {}),
-    tryClearBtn: new StubElement("button", {}),
-    document: { body: new StubElement("body", {}) },
-    showSettingsView: (push = true) => calls.push(["toSettings", push]),
-    showTopView: (push = true) => calls.push(["toTop", push]),
-    showNotification: () => {},
-    window: { addEventListener: () => {} },
-    location: { hash: "#settings" },
+  const sceneBand = flashLayer();
+  const demoBand = flashLayer();
+  const demoScreen = flashLayer();
+  const DEMO_COLORS = new Function(`${extractConst(mainJs, "DEMO_COLORS")}\nreturn DEMO_COLORS;`)();
+  const animateDemoFlash = evalMainFn("animateDemoFlash", { DEMO_COLORS });
+  const runWebDemo = evalMainFn("runWebDemo", {
+    state: {
+      activeConfig: {
+        edge_band_opacity: 0.35,
+        screen_flash_opacity: 0.25,
+        flash_ms: 400,
+        edge_band_width: 48,
+      },
+    },
+    DEFAULTS: {},
+    showNotification: (kind, text) => calls.push(["notify", kind, text]),
+    sceneBand,
+    demoBand,
+    demoScreen,
+    animateDemoFlash,
   });
-  initWebViews();
-  assert.deepEqual(calls, [["toSettings", false]]);
+  return { calls, sceneBand, demoBand, demoScreen, runWebDemo };
+}
+
+test("runWebDemo copy/clear: 実トーストを出し、シーンの帯が同じ色・濃さ・長さで光る", () => {
+  const w = demoWorld();
+  w.runWebDemo("copy");
+  assert.deepEqual(w.calls, [["notify", "copy", ""]]);
+  assert.equal(w.sceneBand.style.background, "rgb(255, 59, 48)");
+  assert.equal(w.sceneBand.animations.length, 1);
+  const [frames, options] = w.sceneBand.animations[0];
+  assert.deepEqual(frames, [{ opacity: 0 }, { opacity: 0.35, offset: 0.3 }, { opacity: 0 }]);
+  assert.equal(options.duration, 400);
+
+  const w2 = demoWorld();
+  w2.runWebDemo("clear");
+  assert.deepEqual(w2.calls, [["notify", "clear", ""]]);
+  assert.equal(w2.sceneBand.style.background, "rgb(10, 132, 255)");
+});
+
+test("runWebDemo band/flash: ページ全体の帯・全画面が設定の濃さで光り、対応するトーストも出る", () => {
+  const w = demoWorld();
+  w.runWebDemo("band");
+  assert.deepEqual(w.calls, [["notify", "copy", ""]]);
+  assert.equal(w.demoBand.style.width, "48px", "帯の幅は設定値を使う");
+  assert.equal(w.demoBand.animations.length, 1);
+  assert.deepEqual(w.demoBand.animations[0][0][1], { opacity: 0.35, offset: 0.3 });
+
+  const w2 = demoWorld();
+  w2.runWebDemo("flash");
+  assert.deepEqual(w2.calls, [["notify", "clear", ""]]);
+  assert.equal(w2.demoScreen.animations.length, 1);
+  assert.deepEqual(w2.demoScreen.animations[0][0][1], { opacity: 0.25, offset: 0.3 });
+});
+
+test("runWebDemo: 未知の kind では何もしない", () => {
+  const w = demoWorld();
+  w.runWebDemo("bogus");
+  assert.deepEqual(w.calls, []);
+  assert.equal(w.sceneBand.animations.length, 0);
 });
 
 // ---------- 静的確認: 入口の置き場所と表示条件 ----------
@@ -138,7 +250,6 @@ test("HTML: トップビューに設定への入口、設定の先頭に戻る�
   assert.match(html, /id="to-settings"[^>]*>/);
   assert.match(html, /id="back-to-top"[^>]*>/);
   assert.match(html, /data-locale-key="backToTop"/);
-  assert.match(html, /data-locale-key="webLead"/);
   // 戻る入口は設定パネルの中 (先頭) にある
   const panelAt = html.indexOf('id="settings-panel"');
   const backAt = html.indexOf('id="back-to-top"');
@@ -156,13 +267,163 @@ test("CSS: トップビューと戻る入口は body.views でのみ表示され
   assert.doesNotMatch(css, /body\.web/);
 });
 
+// ---------- 静的確認: ランディングページの構成 (Issue #32) ----------
+
+test("HTML: ランディングの構成要素 (ヒーロー/色分け/特徴/使い方/比較/FAQ/締め/フッタ) が揃う", () => {
+  for (const id of ["demo", "colours", "features", "how", "editions", "faq"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `#${id} セクションがある`);
+  }
+  assert.match(html, /class="lp-header"/);
+  assert.match(html, /class="lp-hero"/);
+  assert.match(html, /class="lp-closing"/);
+  assert.match(html, /class="lp-footer"/);
+  // 旧トップビューの部品は残っていない
+  assert.doesNotMatch(html, /top-title|top-lead|top-demo|top-settings-button/);
+});
+
+test("HTML: 主CTAは GitHub Releases へのダウンロードで、ページ内に繰り返し置かれる", () => {
+  const links = html.match(/href="https:\/\/github\.com\/kako-jun\/clip-pop-medroa\/releases"/g);
+  assert.ok(links.length >= 3, `ダウンロードリンクが3つ以上ある (実際: ${links.length})`);
+  assert.match(html, /data-locale-key="downloadDesktop"/);
+});
+
+test("HTML: 設定への入口はランディング内に複数あり、すべて data-open-settings で結線される", () => {
+  const entries = html.match(/data-open-settings/g);
+  assert.ok(entries.length >= 3, `設定入口が3つ以上ある (実際: ${entries.length})`);
+  assert.match(mainJs, /querySelectorAll\("\[data-open-settings\]"\)/);
+  assert.match(mainJs, /querySelectorAll\("\[data-demo\]"\)/);
+});
+
+test("HTML: ヒーローのデモシーンと色分けカードのサンプルトーストは実物の部品で組む", () => {
+  assert.match(html, /id="scene-band"/);
+  assert.match(html, /id="try-copy"[^>]*data-demo="copy"/);
+  assert.match(html, /id="try-clear"[^>]*data-demo="clear"/);
+  // サンプルトーストは .notification.preview (実トーストの部品) + kind クラス
+  assert.match(html, /notification preview dark copy/);
+  assert.match(html, /notification preview dark clear/);
+  // ページ全体の帯・全画面フラッシュのデモ層
+  assert.match(html, /id="demo-band"/);
+  assert.match(html, /id="demo-screen"/);
+});
+
+test("CSS: ページ地は壁紙グラデーションで、Web でのみ敷かれる", () => {
+  assert.match(css, /\.lp-wallpaper \{\s*display: none;/);
+  assert.match(css, /body\.views \.lp-wallpaper \{\s*display: block;/);
+  assert.match(css, /linear-gradient\(160deg, #1b2340/);
+  // 旧トップビューの白地前提スタイルは残っていない
+  assert.doesNotMatch(css, /\.top-title|\.top-lead|\.top-demo-button/);
+});
+
 test("locale: トップビューの文言キーが ja/en 両方にある", () => {
   const ja = parseFlatYaml(readRepoFile("src-tauri/resources/locales/ja.yaml"));
   const en = parseFlatYaml(readRepoFile("src-tauri/resources/locales/en.yaml"));
-  for (const key of ["webLead", "tryCopy", "tryClear", "backToTop"]) {
+  for (const key of ["tryCopy", "tryClear", "backToTop"]) {
     assert.ok(ja.get(key), `ja.${key} がある`);
     assert.ok(en.get(key), `en.${key} がある`);
   }
   assert.equal(ja.get("backToTop"), "トップへ戻る");
   assert.equal(en.get("backToTop"), "Back to top");
+});
+
+test("locale: ランディングの文言キーが ja/en 両方にあり、旧 webLead は廃止された", () => {
+  const ja = parseFlatYaml(readRepoFile("src-tauri/resources/locales/ja.yaml"));
+  const en = parseFlatYaml(readRepoFile("src-tauri/resources/locales/en.yaml"));
+  const landingKeys = [
+    "navColours",
+    "navFeatures",
+    "navHow",
+    "navEditions",
+    "navFaq",
+    "download",
+    "downloadDesktop",
+    "heroEyebrow",
+    "heroTitlePre",
+    "heroTitleCopy",
+    "heroTitleMid",
+    "heroTitleClearPre",
+    "heroTitleClear",
+    "heroTitlePost",
+    "heroSub",
+    "tryWeb",
+    "proofFree",
+    "proofOs",
+    "proofLocal",
+    "openSettingsWeb",
+    "sceneLabel",
+    "sceneLine1",
+    "sceneLine2",
+    "sceneMuted",
+    "sceneCaption",
+    "coloursTitle",
+    "coloursLead",
+    "copyCardEq",
+    "copyCardBody",
+    "clearCardEq",
+    "clearCardBody",
+    "sampleClearPreview",
+    "featuresTitle",
+    "featuresLead",
+    "feature1Title",
+    "feature1Body",
+    "chipToast",
+    "chipBand",
+    "chipFlash",
+    "feature2Title",
+    "feature2Body",
+    "feature3Title",
+    "feature3Body",
+    "feature4Title",
+    "feature4Body",
+    "howTitle",
+    "howLead",
+    "step1Title",
+    "step1Body",
+    "step2Title",
+    "step2Body",
+    "step3Title",
+    "step3Body",
+    "editionsTitle",
+    "editionsLead",
+    "editionsWeb",
+    "editionsDesktop",
+    "rowToastLabel",
+    "rowToastWeb",
+    "rowToastDesktop",
+    "rowWatchLabel",
+    "rowWatchWeb",
+    "rowWatchDesktop",
+    "rowSettingsLabel",
+    "rowSettingsWeb",
+    "rowSettingsDesktop",
+    "rowEnvLabel",
+    "rowEnvWeb",
+    "rowEnvDesktop",
+    "faqTitle",
+    "faq1Q",
+    "faq1A",
+    "faq2Q",
+    "faq2A",
+    "faq3Q",
+    "faq3A",
+    "faq4Q",
+    "faq4A",
+    "faq5Q",
+    "faq5A",
+    "closingLead",
+    "footerSettings",
+  ];
+  for (const key of landingKeys) {
+    assert.ok(ja.get(key), `ja.${key} がある`);
+    assert.ok(en.get(key), `en.${key} がある`);
+    // HTML 側もそのキーで引いている (辞書だけあって未使用、は不可)
+    assert.match(
+      html,
+      new RegExp(`data-locale(?:-aria-label)?-key="${key}"`),
+      `HTML が ${key} を使う`
+    );
+  }
+  assert.equal(ja.has("webLead"), false, "旧 webLead は ja から消えている");
+  assert.equal(en.has("webLead"), false, "旧 webLead は en から消えている");
+  assert.equal(ja.get("heroTitleCopy"), "赤");
+  assert.equal(ja.get("heroTitleClear"), "青");
 });
