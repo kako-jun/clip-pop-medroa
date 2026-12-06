@@ -68,6 +68,16 @@ test("showTopView: パネルを隠し view-settings を外し、ハッシュを�
   assert.deepEqual(w.pushes, ["/"], "ハッシュ無しの URL に戻す");
 });
 
+test("showTopView: #settings 以外のハッシュ (#foo 等) は消さない", () => {
+  // 消してよいのは導線自身が積んだ #settings だけ。ランディングの
+  // セクションアンカー等の無関係なハッシュは残す。
+  const w = viewWorld({ hash: "#foo" });
+  w.showTopView();
+  assert.ok(w.settingsPanel.classList.contains("hidden"));
+  assert.equal(w.body.classList.contains("view-settings"), false);
+  assert.deepEqual(w.pushes, [], "無関係なハッシュでは履歴を積まない");
+});
+
 // ---------- initWebViews の結線 ----------
 
 function initWorld({ hash = "" } = {}) {
@@ -160,6 +170,17 @@ test("initWebViews: トップが初期表示なら読み込み後にコピーの
   assert.deepEqual(w.calls, [["demo", "copy"]]);
 });
 
+test("initWebViews: タイマ発火前に設定ビューへ移っていたら自動デモは出さない", () => {
+  const w = initWorld();
+  w.initWebViews();
+  assert.equal(w.timers.length, 1, "自動デモのタイマは張られる");
+  // 読み込み直後 (900ms 以内) に利用者が設定を開いた状態を再現する
+  w.body.classList.add("view-settings");
+  w.calls.length = 0;
+  w.timers[0][0]();
+  assert.deepEqual(w.calls, [], "設定ビュー表示中は発火時点で再確認して出さない");
+});
+
 test("initWebViews: #settings 付きで開いたら設定ビューが初期表示で、自動デモは出さない", () => {
   const w = initWorld({ hash: "#settings" });
   w.initWebViews();
@@ -179,7 +200,7 @@ function flashLayer() {
   };
 }
 
-function demoWorld() {
+function demoWorld(configOverrides = {}) {
   const calls = [];
   const sceneBand = flashLayer();
   const demoBand = flashLayer();
@@ -189,10 +210,13 @@ function demoWorld() {
   const runWebDemo = evalMainFn("runWebDemo", {
     state: {
       activeConfig: {
+        edge_band: true,
+        screen_flash: true,
         edge_band_opacity: 0.35,
         screen_flash_opacity: 0.25,
         flash_ms: 400,
         edge_band_width: 48,
+        ...configOverrides,
       },
     },
     DEFAULTS: {},
@@ -234,6 +258,23 @@ test("runWebDemo band/flash: ページ全体の帯・全画面が設定の濃さ
   assert.deepEqual(w2.calls, [["notify", "clear", ""]]);
   assert.equal(w2.demoScreen.animations.length, 1);
   assert.deepEqual(w2.demoScreen.animations[0][0][1], { opacity: 0.25, offset: 0.3 });
+});
+
+test("runWebDemo: 帯・全画面のスイッチがオフなら発火自体をしない (トーストは出る)", () => {
+  // 実物と同じく、方式のスイッチがオフならその方式は光らない。
+  // 長さ・濃さ・帯幅だけ設定値で、オン/オフを見ない非対称を防ぐ。
+  const w = demoWorld({ edge_band: false });
+  w.runWebDemo("copy");
+  assert.deepEqual(w.calls, [["notify", "copy", ""]], "トーストは従来どおり出る");
+  assert.equal(w.sceneBand.animations.length, 0, "帯オフならシーンの帯は光らない");
+  w.runWebDemo("band");
+  assert.equal(w.demoBand.animations.length, 0, "帯オフならページの帯も光らない");
+  assert.equal(w.demoBand.style.width, undefined, "帯オフなら幅も設定しない");
+
+  const w2 = demoWorld({ screen_flash: false });
+  w2.runWebDemo("flash");
+  assert.deepEqual(w2.calls, [["notify", "clear", ""]]);
+  assert.equal(w2.demoScreen.animations.length, 0, "全画面オフなら光らない");
 });
 
 test("runWebDemo: 未知の kind では何もしない", () => {
