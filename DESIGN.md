@@ -227,7 +227,7 @@ Corner classes: bottom-right/left, top-right/left. Offset `32px` from edges.
 
 Desktop-only Tauri app. Fixed window sizes (420×260 / 460×640 with settings). No breakpoints.
 
-Public web page (no Tauri): the page itself is the settings screen. The panel is not drawn as a window inside the page — in web mode (`body.web`, added by `hydrateWeb()`) it loses the 32px inset, the 18px radius, the shadow and the blur, the page canvas takes the panel colour (`#121218`, the solid form of `rgba(18,18,24,0.88)`), the content column is capped at 760px, and the page scrolls as a whole. The settings are shown initially (no close button, nothing saved); the footer counter/version sits below it. The framed panel styling in §4 applies to the Tauri window only.
+Public web page (no Tauri): the settings panel is shown initially as the app screen (no close button, nothing saved); the footer counter/version sits below it. The panel keeps its 32px inset, so it scales down to 390px wide without horizontal scroll. The framed panel styling in §4 applies in web mode too — the settings screen keeps the same window frame in both apps and both modes (Issue #29; the frameless web variant from #22 was reverted).
 
 ## 9. Agent Prompt Guide
 

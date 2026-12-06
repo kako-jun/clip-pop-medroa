@@ -624,10 +624,9 @@ function initHoverBehaviour() {
 // Public web page (no Tauri): the settings panel IS the app screen, so show it
 // initially. Nothing is persisted or polled; the close button is hidden because
 // #open-settings lives in the (hidden) notification menu and could not reopen it.
-// The .web class on <body> drops the panel's window frame in CSS: on the web
-// the page itself is the settings screen, not a window floating inside it.
+// The panel keeps the same window frame as the Tauri window (Issue #29): web
+// mode does not restyle it.
 async function hydrateWeb() {
-  document.body.classList.add("web");
   await initLocale();
   state.activeConfig = normalizeConfig({
     ...DEFAULTS,
