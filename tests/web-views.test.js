@@ -12,6 +12,7 @@ import {
   extractFunction,
   html,
   mainJs,
+  overlayColors,
   parseFlatYaml,
   readRepoFile,
 } from "./helpers.js";
@@ -228,6 +229,16 @@ function demoWorld(configOverrides = {}) {
   });
   return { calls, sceneBand, demoBand, demoScreen, runWebDemo };
 }
+
+test("デモの色表 DEMO_COLORS は正本 overlay.js COLORS と完全一致する (本物↔デモ同一性)", () => {
+  // Issue #12 の受け入れ条件: デモ (現行は frontend/ に統合された Web 版) の
+  // フラッシュ色が、本物の帯・全画面フラッシュの正本とずれていないこと。
+  // DEMO_COLORS は overlay 窓を読めない Web ページのための複製なので、
+  // ここで正本と一致を固定し、片方だけの変更で色が drift したら落とす。
+  const demoColors = new Function(`${extractConst(mainJs, "DEMO_COLORS")}\nreturn DEMO_COLORS;`)();
+  assert.deepEqual(demoColors, overlayColors());
+  assert.deepEqual(Object.keys(demoColors).sort(), ["clear", "copy"]);
+});
 
 test("runWebDemo copy/clear: 実トーストを出し、シーンの帯が同じ色・濃さ・長さで光る", () => {
   const w = demoWorld();

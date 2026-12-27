@@ -661,6 +661,9 @@ function showTopView(pushHash = true) {
 // thing: flash length and opacities are the settings' own values, and the
 // band / full-screen methods fire only while their switch is on (the toast
 // itself is gated by cfg.toast inside showNotification, as in the app).
+// Mirror of the canonical event colours in frontend/overlay.js (COLORS).
+// The web page has no overlay window to read them from, so the table is
+// duplicated here — tests pin the two tables equal, so they cannot drift.
 const DEMO_COLORS = { copy: "255, 59, 48", clear: "10, 132, 255" };
 
 function animateDemoFlash(el, kind, peak, durationMs) {
