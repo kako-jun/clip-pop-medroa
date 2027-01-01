@@ -5,6 +5,10 @@
   <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-32013fd3&format=image" alt="Welcome" align="middle"></a>
 </p>
 
+<p>
+  <a href="https://idle-agent-hub.llll-ll.com/"><img src="https://idle-agent-hub.llll-ll.com/badge/navy.webp" width="160" alt="Spare tokens? (idle-agent-hub)"></a>
+</p>
+
 Clip Pop Medroaは[Tauri](https://tauri.app/)で構築された軽量な常時最前面クリップボードオーバーレイです。クリップボードの更新を監視し、コピー/クリアのバナーを表示します。YAMLファイルによる設定が可能です。
 
 ## 機能
@@ -92,3 +96,29 @@ settings: 設定
 ## スクリーンショット / プレビュー
 
 設定パネルには、現在選択されているコーナー、テーマ、タイミングを表示するライブプレビューが含まれており、実際のクリップボードイベントを待たずに見た目を微調整できます。
+
+## ドキュメント
+
+- [概要](docs/overview.md)
+- [ユーザーガイド](docs/user-guide.md)
+- [機能](docs/features.md)
+- [対応プラットフォーム](docs/platforms.md)
+- [ロードマップ](docs/roadmap.md)
+- [移行ガイド](docs/MIGRATION.md)
+
+## コントリビューション
+
+Issue とプルリクエストを歓迎します。コントリビューションは MIT License の下で提供されます。
+
+## 作者
+
+kako-jun
+
+- https://llll-ll.com
+- https://github.com/kako-jun
+
+## ライセンス
+
+[MIT](LICENSE)
+
+第三者の素材（コード・フォント・画像・データ）には、それぞれのライセンスが適用されます。
