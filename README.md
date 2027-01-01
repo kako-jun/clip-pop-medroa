@@ -1,5 +1,10 @@
 # Clip Pop Medroa
 
+<p>
+  <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-32013fd3&format=image&theme=github" alt="Visitors" align="middle"></a>
+  <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-32013fd3&format=image" alt="Welcome" align="middle"></a>
+</p>
+
 Clip Pop Medroaは[Tauri](https://tauri.app/)で構築された軽量な常時最前面クリップボードオーバーレイです。クリップボードの更新を監視し、コピー/クリアのバナーを表示します。YAMLファイルによる設定が可能です。
 
 ## 機能
